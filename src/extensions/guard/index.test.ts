@@ -237,3 +237,35 @@ describe("guard extension", () => {
     expect((await harness.call("git push origin main"))?.block).toBe(true);
   });
 });
+
+describe("escape hint in block reasons", () => {
+  let dir: string;
+  let harness: Harness;
+
+  beforeEach(async () => {
+    dir = mkdtempSync(join(tmpdir(), "pim-guard-test-"));
+    initRepo(dir);
+    harness = createHarness(dir);
+    await harness.start();
+  });
+
+  afterEach(() => {
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  test("protected-branch blocks tell the user about /guard off", async () => {
+    const verdict = await harness.call("git push origin main");
+    expect(verdict?.reason).toContain("/guard off");
+    expect(verdict?.reason).toContain("user");
+  });
+
+  test("HEAD-divergence blocks do not suggest disabling the guard", async () => {
+    writeFileSync(join(dir, "other.txt"), "other");
+    git(dir, ["add", "."]);
+    git(dir, ["commit", "-m", "external commit"]);
+
+    const verdict = await harness.call("git commit -m mine");
+    expect(verdict?.block).toBe(true);
+    expect(verdict?.reason).not.toContain("/guard off");
+  });
+});

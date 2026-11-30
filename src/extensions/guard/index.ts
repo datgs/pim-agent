@@ -91,7 +91,12 @@ export default function guardExtension(pi: ExtensionAPI): void {
     sessionEnabled = true;
   });
 
-  const blockResult = (reason: string) => ({ block: true as const, reason });
+  const blockResult = (reason: string, escapeHint = true) => ({
+    block: true as const,
+    reason: escapeHint
+      ? `${reason} If this is intentional, the user (not you) can run /guard off to disable these checks for this session.`
+      : reason,
+  });
 
   pi.on("tool_call", async (event, _ctx) => {
     if (
@@ -158,7 +163,8 @@ export default function guardExtension(pi: ExtensionAPI): void {
           if (diverged && !alertedHeads.has(currentHead!)) {
             alertedHeads.add(currentHead!);
             return blockResult(
-              `HEAD moved to ${currentHead!.slice(0, 8)} outside this session — another session or process committed here. Inspect \`git log --oneline -10\` to confirm the new commits are safe to publish, then retry the push.`
+              `HEAD moved to ${currentHead!.slice(0, 8)} outside this session — another session or process committed here. Inspect \`git log --oneline -10\` to confirm the new commits are safe to publish, then retry the push.`,
+              false
             );
           }
         }
@@ -171,7 +177,8 @@ export default function guardExtension(pi: ExtensionAPI): void {
       ) {
         alertedHeads.add(currentHead!);
         return blockResult(
-          `HEAD moved to ${currentHead!.slice(0, 8)} outside this session — another session or process committed on this branch. Inspect \`git log --oneline -10\` and \`git status\` before continuing, then retry.`
+          `HEAD moved to ${currentHead!.slice(0, 8)} outside this session — another session or process committed on this branch. Inspect \`git log --oneline -10\` and \`git status\` before continuing, then retry.`,
+          false
         );
       }
     }
