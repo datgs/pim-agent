@@ -4,6 +4,7 @@ import {
   type ExtensionContext,
   type KeybindingsManager,
   type Theme,
+  type ThemeColor,
 } from "@earendil-works/pi-coding-agent";
 import type {
   EditorTheme,
@@ -111,6 +112,30 @@ export function formatContext(ctx: ExtensionContext): string {
   return `${Math.round(usage.percent)}% of ${formatTokens(contextWindow)}`;
 }
 
+// A label inside a solid background block. Text sitting bare on the
+// border dashes reads as a torn line; a chip makes the container explicit —
+// the border visually stops at the chip's edge.
+function chip(theme: Theme, fgToken: ThemeColor, text: string): string {
+  return theme.bg("selectedBg", theme.fg(fgToken, ` ${text} `));
+}
+
+// Context pressure gets louder as compaction approaches: quiet gray when
+// there is room, amber once the window is mostly full, red when the next
+// big turn is likely to trigger compaction mid-thought.
+export function contextToken(ctx: ExtensionContext): ThemeColor {
+  const percent = ctx.getContextUsage()?.percent;
+  if (percent === null || percent === undefined) {
+    return "muted";
+  }
+  if (percent >= 80) {
+    return "error";
+  }
+  if (percent >= 60) {
+    return "warning";
+  }
+  return "muted";
+}
+
 function scrollMarker(
   theme: Theme,
   arrow: string,
@@ -189,18 +214,19 @@ export class AmpEditor extends CustomEditor {
   ): string {
     const { ctx, pi } = this.options;
     const theme = ctx.ui.theme;
-    const model =
-      ctx.model && ctx.model.provider
-        ? `${ctx.model.provider}/${ctx.model.id}`
-        : (ctx.model?.id ?? "no model");
+    // Model id only: the provider prefix costs ~18 border columns, pushing
+    // the scroll marker out at split-pane widths. The full provider/model
+    // pair is one `/model` away when it matters.
+    const model = ctx.model?.id ?? "no model";
     const level = pi.getThinkingLevel();
     const right =
-      theme.fg("success", ` ${level} `) + theme.fg("muted", `${model} `);
+      chip(theme, "success", level) + " " + chip(theme, "muted", model);
     // Cost/context scan the whole session — served from an event-invalidated
     // cache so typing does no per-keystroke session walks.
+    const contextText = this.options.getStats().contextText;
     const left =
       this.renderWorkingStatus(width, visibleWidth(right)) ??
-      theme.fg("muted", ` ${this.options.getStats().contextText} `);
+      chip(theme, contextToken(ctx), contextText);
 
     return fitBorder(
       left,
@@ -221,32 +247,30 @@ export class AmpEditor extends CustomEditor {
     const path = Paths.abbreviateHome(ctx.sessionManager.getCwd());
     const git = formatGit(this.options.getGitState(), theme);
 
-    const burn =
+    const costText =
       stats.burnRate >= 0.05
-        ? theme.fg("dim", ` $${stats.burnRate.toFixed(2)}/h `)
-        : "";
-    const cost =
-      stats.cost > 0
-        ? theme.fg("muted", ` $${stats.cost.toFixed(2)} `) + burn
-        : "";
+        ? `$${stats.cost.toFixed(2)}  $${stats.burnRate.toFixed(2)}/h`
+        : `$${stats.cost.toFixed(2)}`;
+    const cost = stats.cost > 0 ? chip(theme, "muted", costText) + " " : "";
     const activity = ActivityLine.getText();
     // Keep the caption short; explicit ellipsis marks truncation (the
     // border itself would otherwise cut silently).
     const caption = activity
       ? truncateToWidth(activity, Math.max(0, width - 40), "…")
       : undefined;
-    const left = caption ? `${cost}${theme.fg("dim", ` ${caption} `)}` : cost;
+    const left = caption
+      ? `${cost}${chip(theme, "dim", caption)}`
+      : cost.trimEnd();
     // Click range for the caption: 1 space after the leading border, then
     // the cost text, then a space before the caption itself.
     this.activityStart = activity ? visibleWidth(cost) + 2 : -1;
     this.activityEnd = activity ? visibleWidth(left) - 2 : -1;
     const journal = JournalLine.getText();
-    const journalText = journal ? theme.fg("dim", ` ${journal} `) : "";
+    const journalText = journal ? chip(theme, "dim", journal) + " " : "";
+    const gitPlain = git.trimEnd();
     const right =
       journalText +
-      theme.fg("muted", ` ${path}`) +
-      git +
-      theme.fg("muted", " ");
+      chip(theme, "muted", gitPlain ? `${path}  ${gitPlain}` : path);
     // Click range for the memory indicator: it sits at the far right of the
     // bottom border, before the path. Compute from the end since the border
     // right-aligns the whole segment.

@@ -71,6 +71,7 @@ type BorderRenderer = {
 function makeEditor(cost = 0): BorderRenderer {
   const theme = {
     fg: (_color: string, text: string) => text,
+    bg: (_color: string, text: string) => text,
   };
   const editor = new AmpEditor(
     {} as never,
@@ -82,6 +83,7 @@ function makeEditor(cost = 0): BorderRenderer {
         ui: { theme },
         model: { provider: "hdwebsoft-proxy", id: "gemini-3.8-flash" },
         sessionManager: { getCwd: () => "/tmp/repo" },
+        getContextUsage: () => ({ percent: 9, contextWindow: 300000 }),
       },
       getGitState: () => ({ branch: "", dirty: false, ahead: 0, behind: 0 }),
       getStats: () => ({ cost, contextText: "9% of 300K" }),
@@ -101,7 +103,7 @@ describe("AmpEditor borders", () => {
     const rendered = makeEditor().renderTopBorder(60, 0);
 
     expect(rendered).toStartWith("─ 9% of 300K ");
-    expect(rendered).toEndWith(" smart hdwebsoft-proxy/gemini-3.8-flash ─");
+    expect(rendered).toEndWith(" smart   gemini-3.8-flash ─");
     expect(visibleWidth(rendered)).toBe(60);
   });
 
@@ -112,17 +114,17 @@ describe("AmpEditor borders", () => {
 
     expect(rendered).toStartWith("─ ⣾ Working… ");
     expect(rendered).not.toContain("9% of 300K");
-    expect(rendered).toEndWith(" smart hdwebsoft-proxy/gemini-3.8-flash ─");
+    expect(rendered).toEndWith(" smart   gemini-3.8-flash ─");
   });
 
   test("falls back to the bare spinner when the label would crowd the model", () => {
     const editor = makeEditor();
     editor.setWorkingStatusIndicator(workingStatus);
-    const rendered = editor.renderTopBorder(46, 0);
+    const rendered = editor.renderTopBorder(38, 0);
 
     expect(rendered).toStartWith("─ ⣾ ");
     expect(rendered).not.toContain("Working");
-    expect(visibleWidth(rendered)).toBe(46);
+    expect(visibleWidth(rendered)).toBe(38);
   });
 
   test("restores the context chip once the status is cleared", () => {
@@ -143,7 +145,7 @@ describe("AmpEditor borders", () => {
   test("shows cost and cwd on the bottom border", () => {
     const rendered = makeEditor(1.5).renderBottomBorder(60, 0);
 
-    expect(rendered).toStartWith("─ $1.50 ");
+    expect(rendered).toStartWith("─ $1.50");
     expect(rendered).toEndWith(" /tmp/repo ─");
     expect(visibleWidth(rendered)).toBe(60);
   });
