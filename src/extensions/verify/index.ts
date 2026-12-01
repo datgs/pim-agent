@@ -4,6 +4,7 @@ import type {
   ExtensionAPI,
   ExtensionContext,
 } from "@earendil-works/pi-coding-agent";
+import { AgentState } from "../../shared/AgentState";
 import { runSubagent } from "../subagent/subagent";
 import { extractEvidence, renderEvidence } from "./evidence";
 
@@ -57,6 +58,7 @@ export default function verify(pi: ExtensionAPI): void {
       return;
     }
     verifying = true;
+    AgentState.set("verify", "verifying…");
 
     // Acknowledge the batch regardless of outcome — re-verifying is the
     // user's call once they've read the report.
@@ -122,6 +124,7 @@ export default function verify(pi: ExtensionAPI): void {
       }
     } finally {
       verifying = false;
+      AgentState.clear("verify");
     }
   }
 

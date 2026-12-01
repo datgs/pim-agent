@@ -14,6 +14,7 @@ import type {
 } from "@earendil-works/pi-tui";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { ActivityLine } from "../../shared/ActivityLine";
+import { AgentState } from "../../shared/AgentState";
 import { JournalLine } from "../../shared/JournalLine";
 import { Paths } from "../../shared/Paths";
 import { PromptHistory } from "../../shared/PromptHistory";
@@ -188,6 +189,7 @@ export class AmpEditor extends CustomEditor {
     // it a way to repaint the border when the text changes.
     ActivityLine.setRenderTrigger(() => tui.requestRender());
     JournalLine.setRenderTrigger(() => tui.requestRender());
+    AgentState.setRenderTrigger(() => tui.requestRender());
     // Seed prompt history from disk so up/down arrow navigation works across
     // sessions. Uses the base addToHistory() (not the override below) so this
     // replay doesn't immediately re-persist the same entries back to disk.
@@ -258,9 +260,18 @@ export class AmpEditor extends CustomEditor {
     const caption = activity
       ? truncateToWidth(activity, Math.max(0, width - 40), "…")
       : undefined;
-    const left = caption
-      ? `${cost}${chip(theme, "dim", caption)}`
-      : cost.trimEnd();
+    // Transient agent states outrank the passive caption and get a
+    // meaning-carrying color: compaction is amber (the session is about to
+    // change under the user's feet), verification is accent (an audit the
+    // user asked for is in flight).
+    const agentState = AgentState.get();
+    let left: string;
+    if (agentState.label) {
+      const toneToken = agentState.tone === "compact" ? "warning" : "accent";
+      left = `${cost}${chip(theme, toneToken, agentState.label)}`;
+    } else {
+      left = caption ? `${cost}${chip(theme, "dim", caption)}` : cost.trimEnd();
+    }
     // Click range for the caption: 1 space after the leading border, then
     // the cost text, then a space before the caption itself.
     this.activityStart = activity ? visibleWidth(cost) + 2 : -1;

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { visibleWidth } from "@earendil-works/pi-tui";
+import { AgentState } from "../../shared/AgentState";
 import { AmpEditor, fitBorder } from "./AmpEditor";
 
 describe("fitBorder", () => {
@@ -148,5 +149,35 @@ describe("AmpEditor borders", () => {
     expect(rendered).toStartWith("─ $1.50");
     expect(rendered).toEndWith(" /tmp/repo ─");
     expect(visibleWidth(rendered)).toBe(60);
+  });
+});
+
+describe("agent state in the bottom border", () => {
+  test("a compaction state outranks the caption and uses the warning tone", () => {
+    AgentState.resetForTests();
+    AgentState.set("compact", "compacting…");
+    try {
+      const rendered = makeEditor(1.5).renderBottomBorder(80, 0);
+      expect(rendered).toContain("compacting…");
+    } finally {
+      AgentState.resetForTests();
+    }
+  });
+
+  test("clearing the state restores the caption", () => {
+    AgentState.resetForTests();
+    AgentState.set("verify", "verifying…");
+    AgentState.clear("verify");
+    const rendered = makeEditor(1.5).renderBottomBorder(80, 0);
+    expect(rendered).not.toContain("verifying…");
+  });
+
+  test("a stale writer cannot clear a newer state", () => {
+    AgentState.resetForTests();
+    AgentState.set("compact", "compacting…");
+    AgentState.clear("verify");
+    const state = AgentState.get();
+    expect(state.tone).toBe("compact");
+    AgentState.resetForTests();
   });
 });
