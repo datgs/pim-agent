@@ -21,10 +21,11 @@ const { default: loader } = await import(UPSTREAM_SPEC as string);
 // input (and cleared with active:false in finally).
 const ASK_USER_BLOCKED_EVENT = "rpiv:ask-user:blocked";
 
-// Herdr's pi integration (~/.pi/agent/extensions/herdr-agent-state.ts) listens
-// for this to flip the pane to "blocked" instead of "working". Herdr treats pi
-// as a full lifecycle authority and skips screen detection, so without this
-// bridge the questionnaire keeps reporting "working" the whole time it is open.
+// Older herdr pi integrations (~/.pi/agent/extensions/herdr-agent-state.ts)
+// listen for this to flip the pane to "blocked" instead of "working". Newer
+// herdr-core instead reads the OSC 7501 status pi now emits via the `blocked`
+// option bounded-overlay.ts passes to ctx.ui.custom(); this bridge stays for
+// the older listener.
 const HERDR_BLOCKED_EVENT = "herdr:blocked";
 
 const TOOL_NAME = "ask_user_question";

@@ -95,12 +95,26 @@ describe("boundedOverlayContext", () => {
     });
   });
 
-  test("leaves non-overlay custom() calls untouched", async () => {
+  test("adds blocked to non-overlay custom() calls and keeps the factory", async () => {
     const { ctx, calls } = makeCtx();
     const factory = () => ({}) as any;
     await boundedOverlayContext(ctx).ui.custom(factory);
     expect(calls[0]!.factory).toBe(factory);
-    expect(calls[0]!.options).toBeUndefined();
+    expect(calls[0]!.options).toEqual({
+      blocked: { kind: "question", message: "Awaiting your answer" },
+    });
+  });
+
+  test("keeps a caller-provided blocked status", async () => {
+    const { ctx, calls } = makeCtx();
+    await boundedOverlayContext(ctx, "Which one?").ui.custom(
+      () => ({}) as any,
+      { overlay: true, blocked: { kind: "auth", message: "Sign in" } }
+    );
+    expect(calls[0]!.options.blocked).toEqual({
+      kind: "auth",
+      message: "Sign in",
+    });
   });
 
   test("passes through other ctx and ui members", () => {
@@ -113,7 +127,7 @@ describe("boundedOverlayContext", () => {
 });
 
 describe("withBoundedOverlay", () => {
-  test("wraps execute so the tool sees a bounded ctx", async () => {
+  async function run(params: unknown) {
     let seen: any;
     const def: any = {
       name: "ask_user_question",
@@ -133,7 +147,7 @@ describe("withBoundedOverlay", () => {
     };
     const wrapped = withBoundedOverlay(def);
     const calls: any[] = [];
-    await wrapped.execute("id", {}, undefined as any, () => {}, {
+    await wrapped.execute("id", params, undefined as any, () => {}, {
       ui: {
         custom: (_f: any, o: any) => {
           calls.push(o);
@@ -141,10 +155,35 @@ describe("withBoundedOverlay", () => {
         },
       },
     } as any);
+    return { wrapped, seen, calls };
+  }
+
+  test("wraps execute so the tool sees a bounded ctx", async () => {
+    const { wrapped, seen, calls } = await run({});
     await seen.ui.custom(() => ({}), { overlay: true, overlayOptions: {} });
     expect(calls[0].overlayOptions.maxHeight).toBe(
       `${OVERLAY_MAX_HEIGHT_PERCENT}%`
     );
     expect(wrapped.name).toBe("ask_user_question");
+  });
+
+  test("uses the first question's text as the blocked message", async () => {
+    const { seen, calls } = await run({
+      questions: [{ question: "  Which one?\n  second line  " }],
+    });
+    await seen.ui.custom(() => ({}), { overlay: true });
+    expect(calls[0].blocked).toEqual({
+      kind: "question",
+      message: "Which one?",
+    });
+  });
+
+  test("falls back to a generic blocked message without questions", async () => {
+    const { seen, calls } = await run({});
+    await seen.ui.custom(() => ({}), { overlay: true });
+    expect(calls[0].blocked).toEqual({
+      kind: "question",
+      message: "Awaiting your answer",
+    });
   });
 });

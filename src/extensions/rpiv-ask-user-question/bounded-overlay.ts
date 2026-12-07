@@ -12,6 +12,8 @@ import type { OverlayOptions, TUI } from "@earendil-works/pi-tui";
 // without relying on the user knowing the collapse shortcut.
 export const OVERLAY_MAX_HEIGHT_PERCENT = 70;
 
+const DEFAULT_BLOCKED_MESSAGE = "Awaiting your answer";
+
 // Mirrors pi-tui's `parseSizeValue` + clamp for a percentage `maxHeight` with
 // zero vertical margins. Upstream's DialogView sizes its scroll window from
 // `tui.terminal.rows`, while pi-tui slices the rendered lines at `maxHeight`;
@@ -51,6 +53,20 @@ export function boundedTui(tui: TUI): TUI {
   return bindMethods(tui, { terminal });
 }
 
+// pi reports OSC 7501 status to the terminal (and herdr-core) only when a
+// custom() call carries `blocked`; without it a questionnaire reads as an
+// actively working agent while it actually waits for the user.
+function blockedMessage(params: unknown): string {
+  const question = (
+    params as { questions?: Array<{ question?: unknown }> } | null
+  )?.questions?.[0]?.question;
+  if (typeof question !== "string") {
+    return DEFAULT_BLOCKED_MESSAGE;
+  }
+  const firstLine = question.trim().split(/\r?\n/)[0]?.trim();
+  return firstLine || DEFAULT_BLOCKED_MESSAGE;
+}
+
 function boundedOverlayOptions(options: CustomOptions): CustomOptions {
   const resolve = (): OverlayOptions => {
     const base =
@@ -62,17 +78,24 @@ function boundedOverlayOptions(options: CustomOptions): CustomOptions {
   return { ...options, overlayOptions: resolve() };
 }
 
-export function boundedOverlayContext<C extends ExtensionContext>(ctx: C): C {
+export function boundedOverlayContext<C extends ExtensionContext>(
+  ctx: C,
+  message: string = DEFAULT_BLOCKED_MESSAGE
+): C {
   const custom: CustomUi = <T>(
     factory: CustomFactory<T>,
     options?: CustomOptions
   ): Promise<T> => {
-    if (!options?.overlay) {
-      return ctx.ui.custom<T>(factory, options);
+    const merged: CustomOptions = {
+      ...options,
+      blocked: options?.blocked ?? { kind: "question", message },
+    };
+    if (!merged.overlay) {
+      return ctx.ui.custom<T>(factory, merged);
     }
     const wrappedFactory: CustomFactory<T> = (tui, theme, keybindings, done) =>
       factory(boundedTui(tui), theme, keybindings, done);
-    return ctx.ui.custom<T>(wrappedFactory, boundedOverlayOptions(options));
+    return ctx.ui.custom<T>(wrappedFactory, boundedOverlayOptions(merged));
   };
   return bindMethods(ctx, { ui: bindMethods(ctx.ui, { custom }) });
 }
@@ -86,7 +109,7 @@ export function withBoundedOverlay<T extends ToolDefinition>(def: T): T {
         params,
         signal,
         onUpdate,
-        boundedOverlayContext(ctx)
+        boundedOverlayContext(ctx, blockedMessage(params))
       ),
   };
 }
