@@ -1,11 +1,12 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { type Static, Type } from "typebox";
-import type {
-  ExtensionAPI,
-  Theme,
-  stripFrontmatter as StripFrontmatter,
+import {
+  parseFrontmatter,
+  type ExtensionAPI,
+  type Theme,
+  type stripFrontmatter as StripFrontmatter,
 } from "@earendil-works/pi-coding-agent";
 import { Levenshtein } from "../../shared/Levenshtein";
 import { OutputBudget } from "../../shared/OutputBudget";
@@ -163,6 +164,109 @@ function isDirectory(path: string): boolean {
   }
 }
 
+type SkillFile = {
+  name: string;
+  filePath: string;
+  mtimeMs: number;
+  fromProject: boolean;
+};
+
+// pi loads a whole directory recursively and warns on every duplicate name.
+// Enumerating files here (same rules, explicit file paths) lets us drop the
+// duplicates before pi ever sees them.
+function discoverSkillFiles(
+  dir: string,
+  includeRootFiles: boolean,
+  fromProject: boolean,
+  out: SkillFile[]
+): void {
+  let entries;
+  try {
+    entries = readdirSync(dir, { withFileTypes: true });
+  } catch {
+    return;
+  }
+
+  // A directory holding SKILL.md is a skill root; pi does not recurse into it.
+  for (const entry of entries) {
+    if (entry.name !== "SKILL.md") {
+      continue;
+    }
+    const filePath = join(dir, entry.name);
+    if (!isFile(filePath)) {
+      continue;
+    }
+    addSkillFile(filePath, fromProject, out);
+    return;
+  }
+
+  for (const entry of entries) {
+    if (entry.name.startsWith(".") || entry.name === "node_modules") {
+      continue;
+    }
+    const fullPath = join(dir, entry.name);
+    let entryIsDirectory = entry.isDirectory();
+    let entryIsFile = entry.isFile();
+    if (entry.isSymbolicLink()) {
+      try {
+        const stats = statSync(fullPath);
+        entryIsDirectory = stats.isDirectory();
+        entryIsFile = stats.isFile();
+      } catch {
+        continue;
+      }
+    }
+    if (entryIsDirectory) {
+      discoverSkillFiles(fullPath, false, fromProject, out);
+    } else if (entryIsFile && includeRootFiles && entry.name.endsWith(".md")) {
+      addSkillFile(fullPath, fromProject, out);
+    }
+  }
+}
+
+function isFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
+}
+
+// Mirrors pi's loadSkillFromFile: name from frontmatter falling back to the
+// skill directory name; files without a description are not skills.
+function addSkillFile(
+  filePath: string,
+  fromProject: boolean,
+  out: SkillFile[]
+): void {
+  let frontmatter: Record<string, unknown>;
+  try {
+    ({ frontmatter } = parseFrontmatter(readFileSync(filePath, "utf-8")));
+  } catch {
+    return;
+  }
+  const description = frontmatter["description"];
+  if (typeof description !== "string" || description.trim() === "") {
+    return;
+  }
+  const declared = frontmatter["name"];
+  try {
+    out.push({
+      name:
+        typeof declared === "string" && declared !== ""
+          ? declared
+          : basename(dirname(filePath)),
+      filePath,
+      mtimeMs: statSync(filePath).mtimeMs,
+      fromProject,
+    });
+  } catch {
+    return;
+  }
+}
+
+const shippedSkillsDir = resolve(import.meta.dir, "..", "..", "..", "skills");
+
 function findGitRoot(startDir: string): string | undefined {
   let dir = resolve(startDir);
   while (true) {
@@ -177,21 +281,31 @@ function findGitRoot(startDir: string): string | undefined {
   }
 }
 
-export function collectClaudeSkillDirs(
+export function collectClaudeSkillPaths(
   cwd: string,
   home: string,
-  projectTrusted: boolean
+  projectTrusted: boolean,
+  shippedSkills: string = shippedSkillsDir
 ): string[] {
   const globalDir = resolve(home, ".claude", "skills");
-  const result: string[] = [];
 
+  const skippedNames = new Set<string>();
+  if (isDirectory(shippedSkills)) {
+    const shipped: SkillFile[] = [];
+    discoverSkillFiles(shippedSkills, true, false, shipped);
+    for (const skill of shipped) {
+      skippedNames.add(skill.name);
+    }
+  }
+
+  const project: SkillFile[] = [];
   if (projectTrusted) {
     const root = findGitRoot(cwd);
     let dir = resolve(cwd);
     while (true) {
       const candidate = resolve(dir, ".claude", "skills");
       if (candidate !== globalDir && isDirectory(candidate)) {
-        result.push(candidate);
+        discoverSkillFiles(candidate, true, true, project);
       }
       if ((root && dir === root) || dirname(dir) === dir) {
         break;
@@ -200,10 +314,32 @@ export function collectClaudeSkillDirs(
     }
   }
 
+  const global: SkillFile[] = [];
   if (isDirectory(globalDir)) {
-    result.push(globalDir);
+    discoverSkillFiles(globalDir, true, false, global);
   }
-  return result;
+
+  const chosen = new Map<string, SkillFile>();
+  for (const skill of project) {
+    if (!skippedNames.has(skill.name) && !chosen.has(skill.name)) {
+      chosen.set(skill.name, skill);
+    }
+  }
+  for (const skill of global) {
+    if (skippedNames.has(skill.name)) {
+      continue;
+    }
+    const existing = chosen.get(skill.name);
+    // Claude keeps one synced copy per org bucket; the newest copy is the
+    // freshest sync of the same skill. Project skills still outrank them.
+    if (!existing) {
+      chosen.set(skill.name, skill);
+    } else if (!existing.fromProject && skill.mtimeMs > existing.mtimeMs) {
+      chosen.set(skill.name, skill);
+    }
+  }
+
+  return Array.from(chosen.values(), (skill) => skill.filePath);
 }
 
 function loadedSkillsFor(sessionManager: object): Set<string> {
@@ -256,7 +392,7 @@ function renderSkillCall(
 
 export default function (pi: ExtensionAPI): void {
   pi.on("resources_discover", (event, ctx) => ({
-    skillPaths: collectClaudeSkillDirs(
+    skillPaths: collectClaudeSkillPaths(
       event.cwd,
       homedir(),
       ctx.isProjectTrusted()

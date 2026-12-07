@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import type {
@@ -9,7 +15,7 @@ import type {
   ToolDefinition,
 } from "@earendil-works/pi-coding-agent";
 import registerSkill, {
-  collectClaudeSkillDirs,
+  collectClaudeSkillPaths,
   findSkill,
   parseSkillEntries,
   transformSkillCommand,
@@ -107,30 +113,115 @@ const renderContext = {
 };
 
 describe("skill discovery", () => {
-  test("discovers global and ancestor .claude skill directories", () => {
+  function writeSkill(
+    dir: string,
+    name: string,
+    mtimeSeconds?: number
+  ): string {
+    mkdirSync(dir, { recursive: true });
+    const path = join(dir, "SKILL.md");
+    writeFileSync(
+      path,
+      [
+        "---",
+        `name: ${name}`,
+        `description: ${name} instructions`,
+        "---",
+        "",
+        `# ${name}`,
+        "",
+      ].join("\n")
+    );
+    if (mtimeSeconds !== undefined) {
+      utimesSync(path, mtimeSeconds, mtimeSeconds);
+    }
+    return path;
+  }
+
+  test("collects skill files from project ancestors before global", () => {
     const root = mkdtempSync(join(tmpdir(), "pim-claude-skills-"));
     tempDirs.push(root);
     const home = join(root, "home");
     const repo = join(root, "repo");
     const nested = join(repo, "packages", "app");
-    const globalSkills = join(home, ".claude", "skills");
-    const repoSkills = join(repo, ".claude", "skills");
-    const nestedSkills = join(nested, ".claude", "skills");
-    for (const dir of [
-      globalSkills,
-      repoSkills,
-      nestedSkills,
-      join(repo, ".git"),
-    ]) {
-      mkdirSync(dir, { recursive: true });
-    }
+    mkdirSync(join(repo, ".git"), { recursive: true });
 
-    expect(collectClaudeSkillDirs(nested, home, true)).toEqual([
-      nestedSkills,
-      repoSkills,
-      globalSkills,
-    ]);
-    expect(collectClaudeSkillDirs(nested, home, false)).toEqual([globalSkills]);
+    const nestedSkill = writeSkill(
+      join(nested, ".claude", "skills", "nested-skill"),
+      "nested-skill"
+    );
+    const repoSkill = writeSkill(
+      join(repo, ".claude", "skills", "repo-skill"),
+      "repo-skill"
+    );
+    const globalSkill = writeSkill(
+      join(home, ".claude", "skills", "global-skill"),
+      "global-skill"
+    );
+
+    expect(
+      collectClaudeSkillPaths(nested, home, true, join(root, "no-shipped"))
+    ).toEqual([nestedSkill, repoSkill, globalSkill]);
+    expect(
+      collectClaudeSkillPaths(nested, home, false, join(root, "no-shipped"))
+    ).toEqual([globalSkill]);
+  });
+
+  test("prefers a project skill over the global skill of the same name", () => {
+    const root = mkdtempSync(join(tmpdir(), "pim-claude-skills-"));
+    tempDirs.push(root);
+    const home = join(root, "home");
+    const repo = join(root, "repo");
+    mkdirSync(join(repo, ".git"), { recursive: true });
+
+    writeSkill(join(home, ".claude", "skills", "shared"), "shared");
+    const projectSkill = writeSkill(
+      join(repo, ".claude", "skills", "shared"),
+      "shared"
+    );
+
+    expect(
+      collectClaudeSkillPaths(repo, home, true, join(root, "no-shipped"))
+    ).toEqual([projectSkill]);
+  });
+
+  test("skips names already shipped by hd-agent", () => {
+    const root = mkdtempSync(join(tmpdir(), "pim-claude-skills-"));
+    tempDirs.push(root);
+    const home = join(root, "home");
+    const repo = join(root, "repo");
+    mkdirSync(join(repo, ".git"), { recursive: true });
+    const shipped = join(root, "shipped", "skills");
+    mkdirSync(shipped, { recursive: true });
+
+    writeSkill(join(shipped, "team-orchestration"), "team-orchestration");
+    writeSkill(
+      join(home, ".claude", "skills", "team-orchestration"),
+      "team-orchestration"
+    );
+    const kept = writeSkill(join(home, ".claude", "skills", "pdf"), "pdf");
+
+    expect(collectClaudeSkillPaths(repo, home, true, shipped)).toEqual([kept]);
+  });
+
+  test("keeps the newest copy of a skill synced into several buckets", () => {
+    const root = mkdtempSync(join(tmpdir(), "pim-claude-skills-"));
+    tempDirs.push(root);
+    const home = join(root, "home");
+    const synced = join(home, ".claude", "skills", "synced");
+
+    writeSkill(join(synced, "bucket-a", "docx"), "docx", 1_000);
+    const newest = writeSkill(join(synced, "bucket-b", "docx"), "docx", 3_000);
+    writeSkill(join(synced, "bucket-c", "docx"), "docx", 2_000);
+    const unique = writeSkill(
+      join(synced, "bucket-c", "morning"),
+      "morning",
+      1_500
+    );
+
+    expect(
+      collectClaudeSkillPaths(home, home, true, join(root, "no-shipped"))
+    ).toEqual([newest, unique]);
   });
 
   test("parses available skill entries from the system prompt", () => {
