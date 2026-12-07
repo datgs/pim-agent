@@ -1,0 +1,60 @@
+---
+name: team-orchestration
+description: "Run a team of agent teammates like a human team with herdr-core (hc) and git worktrees: the lead splits a plan into rounds, briefs teammates, waits for reports, verifies merges, closes rounds. Use for multi-round plans (docs/plans/active/ or similar), or when the user says chạy team, giao teammate, mở lượt, điều phối, lead, worktree cho agent, or wants long work done by several agents in parallel."
+---
+
+# Team orchestration
+
+Lessons from long multi-round plans run by a lead and up to 7 teammates. The tool is herdr-core (`hc`), not the old `herdr`.
+Before the first `hc` use in a session run `hc --skill` and follow it; this skill only adds how to run a team on top.
+
+## Start of every session
+
+1. Confirm the project: repo root (`git rev-parse --show-toplevel`). Everything below applies to this project only.
+2. Read the project's team file `.agents/team.md` (roster, limits, standing owner requests), then the active plan in
+   `docs/plans/active/`: "resume here", Decisions, the round list. Repo values override the defaults in this skill.
+3. No team file → new project: follow [references/project-team.md](references/project-team.md) to create it.
+
+## Core rules
+
+- **The lead does not code.** It splits rounds, writes briefs, edits the plan, reads reports, verifies merges, closes rounds, asks
+  the owner. Source/test/app edits, regenerating contracts, ad-hoc checks all go to teammates. Exception: machine setup (templates, tools).
+- **Default agent**: lead = Claude Code Opus `medium` (Fable for a very large plan). Teammates = hd-agent on DeepSeek
+  (`--provider hdwebsoft-proxy --model deepseek-v4-1-flash`, text-only) → fallback Antigravity `agy` Gemini 4 Neon (only if it
+  reports status to hc) → Claude Code Sonnet `medium`. Hard rounds (migration, perf, concurrency, security, critical-path
+  shared files), design, review before a gate and rounds needing images stay on Claude Opus. Stuck → verify, raise effort,
+  next agent in the chain, Opus, Fable. Details: [references/agents.md](references/agents.md).
+- **The owner decides** anything that changes behavior or rules: ask with AskUserQuestion, concrete options, recommended first.
+  Ask only once the team has enough work (the dialog blocks the lead). Internal technical choices (ordering, temporary bridges)
+  the lead decides and records under Decisions.
+- **State lives in the project repo only**: the plan (round state, Decisions) and `.agents/team.md` (who is on the team). No
+  private lead folder, no task DB, no team setup in Claude's auto memory. Scratchpad reports are temporary; copy what must
+  survive into the plan. Commit with explicit paths: `git commit -m … -- <file>`.
+- **Two levels of testing, any stack**: a round runs only quick tests of what it touched; thorough suites (full unit, full e2e,
+  real evals, VM) run once in a dedicated check round per module or batch. Briefs never ask a round for the thorough level.
+  Details: [references/testing.md](references/testing.md).
+- **Keep projects apart**: only this project's roster, templates, labels, worktrees, branches, test DBs and owner requests.
+  Rules: [references/project-team.md](references/project-team.md#keep-projects-apart).
+- **Readable names**: the owner reads `hc ls` and `git branch`, so every teammate, branch, worktree and report is named
+  `<project>.<kind>.<slug>` / `<project>/<kind>/<slug>` with a real-word slug — never a one-letter wave code. The plan refers
+  to a round by its slug. Rules: [references/rounds.md](references/rounds.md#naming).
+
+## Running rounds — read when needed
+
+| When | Read |
+|---|---|
+| Splitting the plan, opening a round, writing templates, waiting, reading reports, merging, closing | [references/rounds.md](references/rounds.md) |
+| Teammates run tests, writing a brief's test line, opening a check round, shared services | [references/testing.md](references/testing.md) |
+| Crash, `/compact`, new machine, lost reports | [references/recovery.md](references/recovery.md) |
+
+## Never
+
+- No `git stash`, `reset`, `checkout`, `restore` on the main tree; never touch the owner's stashes.
+- Teammates don't start other agents. No `hc server stop/restart` unless asked.
+- Don't close a round before its report exists.
+- Never act on another project's terminals, templates, branches or plan.
+
+## Reporting to the owner
+
+In the owner's language, short, no internal IDs (terminal addresses, round codes): what finished, measured results, remaining
+risks, what's running, what they need to decide. File/folder/skill names and headings in English.

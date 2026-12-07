@@ -41,3 +41,5 @@ Read the topic doc only when its trigger applies to keep context lean.
 | writing or changing a component's `render(width)`, `renderCall`/`renderResult`, or anything drawn per frame | [docs/rendering.md](./docs/rendering.md) |
 
 If a task spans multiple areas, read each relevant doc.
+
+Team setup: .agents/team.md

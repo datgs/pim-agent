@@ -24,6 +24,7 @@
   "files": [
     "bin/",
     "src/",
+    "skills/",
     "!src/**/*.test.ts"
   ],
   "engines": {
@@ -35,6 +36,9 @@
     ],
     "themes": [
       "./src/themes"
+    ],
+    "skills": [
+      "./skills"
     ],
     "image": "https://raw.githubusercontent.com/tuong-nguyen-vn/hd-agent/refs/heads/main/assets/demo.webp"
   },

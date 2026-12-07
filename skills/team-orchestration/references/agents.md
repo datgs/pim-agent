@@ -1,0 +1,75 @@
+# Choosing agents and models
+
+Applies when the project's `.agents/team.md`, the plan or the owner names nothing else.
+
+## Default: hd-agent on DeepSeek, with a fallback chain
+
+Lead: Claude Code Opus `medium`; Fable for a very large plan with many teammates and long unattended runs.
+Teammate chain (owner decision 2026-12-07):
+1. **hd-agent** `--provider hdwebsoft-proxy --model deepseek-v4-1-flash`: text-only, 500K context. Default for scoped coding rounds.
+2. **Antigravity `agy`, Gemini 4 Neon**: only if `command -v agy` succeeds, `agy models` lists a Neon slug, and a test launch shows
+   a reported status in `hc get`. hc knows a status only if the program reports it itself (OSC 7501); if agy does not,
+   `hc wait` cannot tell when it is done → skip it. Launch `agy --model <neon slug> --dangerously-skip-permissions`.
+3. **Claude Code Sonnet `medium`** (`claude --model sonnet --effort medium`).
+
+Claude Opus stays for: hard rounds (data migration, performance, concurrency, security, shared files on the critical path:
+`medium`/`high` from the start), design and review before a gate (`high`), and any round that needs image input (DeepSeek is
+text-only). Fable: major refactor or migration, overall architecture, a design rejected twice, one round at a time.
+Pick by how hard the round is, not by how clear its spec is. An Opus design round before each big group of rounds; an Opus review
+before each gate, fixes by the default worker. Set model and effort in the template command.
+
+## When a teammate is stuck
+
+1. Check the round can verify its own work (a test or a script that reproduces the bug). If not, add that first.
+2. Reopen the round on the same agent, one thinking/effort level higher.
+3. Still stuck → next agent in the chain (hd-agent → agy → Sonnet) → Opus → Fable, starting at a lower effort than the one that failed.
+
+Fall back to the next agent at once (no reopen) when: hc status is `error`; status stays `idle` with no report after the task was
+sent (a missing API key leaves hc at idle, not error, so `hc wait` just times out); the watchdog flags DEAD/STALE; the round
+was reopened once on the same agent and is still red; the task needs image input.
+
+Escalate in a **new session** on the same worktree with a short root-cause handoff, never `/model` inside the old one: switching
+models mid-session loses the prompt cache and earlier reasoning.
+
+## Haiku
+
+Only as a Claude Code subagent inside a teammate (`model: haiku`) for cheap, checkable work: reading logs, summarizing test
+output, finding files. Never for code edits or judgment calls. These subagents are not hc agents; teammates still don't start
+other hc agents.
+
+## Tuning the roster from measurements
+
+Each report carries a cost line (model, effort, tokens used, times reopened). Every few rounds the lead reviews them: a kind of
+round where Sonnet keeps getting reopened → propose Opus for it; Opus rounds that always run clean → propose trying Sonnet.
+Roster changes go to the owner for approval, then into `.agents/team.md`. Prices and benchmarks change; decide on these numbers.
+
+## Other agent CLIs
+
+hd-agent and Claude Code are the chain above. Anything else (`pi` with another provider, `codex` — must run with `--no-daemon`,
+or its commands run outside hc —, …) only when the owner asks or another model fits the task better.
+- Same rules for every agent: interactive mode (never `-p`/print), brief in `hc run`, report with `hc send`, no hc sub-agents.
+- Installed CLIs differ per machine: check `command -v` first; launch through a template with an absolute path.
+- Record why a non-default agent was picked under the plan's Decisions; if it becomes the project's norm, put it in the roster.
+
+## Limits
+
+- Teammate limit from `.agents/team.md` (default 5).
+- Keep each teammate under ~300k tokens; if it passes that mid-round, let it finish the round and retire it.
+
+## Templates (`~/.config/herdr-core/templates/<project>-<role>.md`)
+
+Frontmatter `name`, `description`, `command`; the body holds the rules shared by every round of that project. Lessons:
+- `command` uses the **absolute path** to the agent binary and a full `env PATH=…`: the hc core's PATH may lack `~/.local/bin`
+  → `command not found`, exit 127.
+- The body states: the project and repo it belongs to; worktree + commit with explicit paths; merge = `git rebase main` → rerun
+  tests → `merge --ff-only` → `merge-base --is-ancestor` must print ok; sources of authority; test rules; the report format.
+- Templates are machine-local. Missing on this machine → recreate from the project's roster with this machine's paths.
+- Deliver the task through `hc run <template> "task"` (or `hc send` after readiness), never as a CLI argument of the agent: a task
+  passed as a CLI arg makes the agent report idle before the run starts, so `hc wait` returns immediately.
+- hd-agent template command: `env PATH=<bun bin>:… PI_PROGRAM_STATUS=1 <abs path>/hd-agent --approve --provider hdwebsoft-proxy
+  --model deepseek-v4-1-flash`. `--approve` so project trust dialogs in a fresh worktree don't block; absolute path because hc's
+  PATH lacks `~/.bun/bin`; `PI_PROGRAM_STATUS=1` forces OSC 7501 status reports to hc.
+- Key preflight before opening hd-agent rounds: the hdwebsoft-proxy key is present in `~/.pi/agent/auth.json` (check it exists
+  without printing it).
+- Templates per project: `<project>-dev` (hd-agent DeepSeek), `<project>-dev-agy`, `<project>-dev-claude` (Sonnet), plus the
+  Opus ones (`<project>-dev-hard`, `<project>-design`, `<project>-fable`).
