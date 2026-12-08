@@ -46,6 +46,20 @@ hc run --bg --outlive-parent --name <project>.<kind>.<slug> \
 - Put the brief in `hc run` (a later send can be lost while the agent boots). Check `first_message.sent: true`; if false, `hc read` first, never resend blindly.
 - `--outlive-parent`: teammates survive a lead crash (a power cut once killed the whole team). The lead cleans up.
 - Briefs are short and point at the plan section; say what is ruled out, which files may be touched, what to do when out of scope.
+  No plan section (an ad-hoc request) → write `reports/<slug>-brief.md` and point `hc run` at it.
+
+## Briefing well — not shallow, not a spec
+
+The lead coordinates; the teammate works out the how. The lead's job is to make the *what* unmistakable:
+- **Look before briefing.** Find the files, the error text, the likely cause (a few reads) so the brief names real paths. A brief
+  written without looking ("fix the bug in X") is the usual shallow brief; writing the solution is the opposite mistake.
+- **Carry the owner's words.** Quote the owner's request as given; anything the lead adds is marked as the lead's suggestion.
+- **Say what is checked and what is a guess.** "Verified: …" vs "Suspected: … — confirm first". A guess stated as fact gets
+  "confirmed" by the teammate.
+- **End with "done when"**: 1–3 checks anyone can run (a repro that fails before and passes after, a command, a visible result).
+- **Before sending, reread against the request**: every point the owner asked for is in the brief, nothing the owner did not ask
+  for slipped in. Unsure what the owner meant → ask the owner, don't let the teammate guess.
+- Owner changes the request mid-round → update the brief file and `hc send` only the change ("Change to brief: …").
 - Template and model come from the project's roster ([agents.md](agents.md), [project-team.md](project-team.md)). Never pass the task
   as a CLI argument of the agent (idle before the run starts → `hc wait` returns at once); always through `hc run <template> "task"`.
 - Before an hd-agent round: key preflight (hdwebsoft-proxy key exists in `~/.pi/agent/auth.json`, don't print it). After
@@ -64,6 +78,9 @@ hc run --bg --outlive-parent --name <project>.<kind>.<slug> \
   `hc send`, approve a safe blocked command, or kill and reopen the round in a fresh session on the same worktree.
 - Every report has **4 required lines**: (1) tests: passed/red counts and command; (2) ratchet debt before/after; (3) review-checklist
   mapping; (4) cost: model, effort, tokens used, times the round was reopened (feeds roster tuning in [agents.md](agents.md)). Read the report file before summarizing; never infer success from what was expected.
+- **Check the result against the brief, not the report's own claims**: each "done when" item met (rerun the cheapest one
+  yourself), `git diff --stat main..<branch>` stays inside the allowed files, and the owner's request is answered as asked —
+  not a narrower or different version. Gap → reopen with the gap named, don't merge.
 - A teammate stopping for **insufficient authority** (must touch files outside its Owns) is correct behavior: decide the route.
   Pattern that worked: a **temporary bridge** — one small commit lands it on main first, other rounds rebase and share it, the plan
   names the round that removes it.
