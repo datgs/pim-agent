@@ -21,6 +21,9 @@ Before the first `hc` use in a session run `hc --skill` and follow it; this skil
   the owner. Source/test/app edits, regenerating contracts, ad-hoc checks all go to teammates. Exception: machine setup (templates, tools).
 - **Brief with care, check against the brief**: look before briefing, quote the owner's request, mark guesses, end with "done when";
   on the report, check each "done when" and the diff scope yourself. Details: [references/rounds.md](references/rounds.md#briefing-well--not-shallow-not-a-spec).
+- **Teammate agents are the owner's choice**: any agent CLI, several per team. Order: owner's request → project roster →
+  `## Team workers` in the user-level CLAUDE.md → default below; **Claude Sonnet is always the last fallback**. Write down what
+  the owner picks (project roster or user-level CLAUDE.md) so the next session needn't ask. [references/agents.md](references/agents.md).
 - **Default agent**: lead = Claude Code Opus `medium` (Fable for a very large plan). Teammates = hd-agent on DeepSeek
   (`--provider hdwebsoft-proxy --model deepseek-v4-1-flash`, text-only) → fallback Antigravity `agy` Gemini 4 Neon (only if it
   reports status to hc) → Claude Code Sonnet `medium`. Hard rounds (migration, perf, concurrency, security, critical-path

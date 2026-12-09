@@ -36,6 +36,8 @@ Rules:
 - A choice for one plan stays in that plan's Decisions; move it here only when the owner says it holds beyond the plan.
 - Owner changes a standing request → edit that line and its date; don't append a contradicting one.
 - Owner adds or swaps an agent for the project (e.g. "use codex for frontend") → update the roster and say so in the report.
+  Keep Claude Sonnet as the last coding fallback row. Choices for every project go to the user-level CLAUDE.md instead
+  ([agents.md](agents.md#remember-what-the-owner-picks)).
 
 ## Keep projects apart
 

@@ -1,6 +1,37 @@
 # Choosing agents and models
 
-Applies when the project's `.agents/team.md`, the plan or the owner names nothing else.
+## Who picks the agent
+
+The owner may use any agent CLI for teammates (hd-agent, pi with any provider, codex, agy, omp, opencode, …), several at once.
+The first source that names one wins:
+1. The owner's request in this session.
+2. The project's `.agents/team.md` roster.
+3. The owner's own preferences: a `## Team workers` section in the user-level CLAUDE.md (`${CLAUDE_CONFIG_DIR:-~/.claude}/CLAUDE.md`).
+4. The default chain below.
+
+Whatever the chain, **Claude Code Sonnet is always the last fallback** (then Opus/Fable only for hard rounds, see below).
+
+## Remember what the owner picks
+
+When the owner names a CLI or model for teammates, write it down so the next session starts right; don't make them repeat it.
+- Scope unclear → ask once: this project or all projects. This project → the roster in `.agents/team.md`. All projects →
+  the `## Team workers` section of the user-level CLAUDE.md (create the section if missing; edit a line, never append a contradiction).
+- Record per CLI: what it is for, model, the template command (absolute path, `env PATH=…`), whether it reports status to hc,
+  and quirks learned on the way (trust dialogs, flags, keys, PATH). Example:
+  ```markdown
+  ## Team workers
+  - Order: <cli A> (<model>) → hd-agent DeepSeek → Claude Sonnet (always last)
+  - <cli A>: for <kind of round>; template `<project>-dev-<cli>` runs `<abs path> <flags>`; reports status to hc: <yes/no, date
+    checked>; quirks: <…>
+  ```
+
+## Trying a CLI for the first time
+
+`command -v` it, launch it once through a template in a throwaway hc terminal, send a one-line task and check `hc get` shows
+a reported status that goes `working` → `done`. hc knows a status only if the program reports it itself (OSC 7501): without one,
+`hc wait` cannot tell when the teammate is done → tell the owner and use it only for short watched rounds, or skip it.
+Known: hd-agent/pi and omp report status (pi: `--approve` for fresh worktrees, `PI_PROGRAM_STATUS=1`); Claude Code works;
+codex needs `--no-daemon`; agy is unverified. Write what you learn into the record above.
 
 ## Default: hd-agent on DeepSeek, with a fallback chain
 
@@ -22,7 +53,7 @@ before each gate, fixes by the default worker. Set model and effort in the templ
 
 1. Check the round can verify its own work (a test or a script that reproduces the bug). If not, add that first.
 2. Reopen the round on the same agent, one thinking/effort level higher.
-3. Still stuck → next agent in the chain (hd-agent → agy → Sonnet) → Opus → Fable, starting at a lower effort than the one that failed.
+3. Still stuck → next agent in the chain (whatever the owner's order, ending at Sonnet) → Opus → Fable, starting at a lower effort than the one that failed.
 
 Fall back to the next agent at once (no reopen) when: hc status is `error`; status stays `idle` with no report after the task was
 sent (a missing API key leaves hc at idle, not error, so `hc wait` just times out); the watchdog flags DEAD/STALE; the round
@@ -43,13 +74,13 @@ Each report carries a cost line (model, effort, tokens used, times reopened). Ev
 round where Sonnet keeps getting reopened → propose Opus for it; Opus rounds that always run clean → propose trying Sonnet.
 Roster changes go to the owner for approval, then into `.agents/team.md`. Prices and benchmarks change; decide on these numbers.
 
-## Other agent CLIs
+## Rules for every agent CLI
 
-hd-agent and Claude Code are the chain above. Anything else (`pi` with another provider, `codex` — must run with `--no-daemon`,
-or its commands run outside hc —, …) only when the owner asks or another model fits the task better.
+- Several CLIs in one team is fine: pick per round from the roster, e.g. one CLI for frontend, another for backend.
 - Same rules for every agent: interactive mode (never `-p`/print), brief in `hc run`, report with `hc send`, no hc sub-agents.
 - Installed CLIs differ per machine: check `command -v` first; launch through a template with an absolute path.
-- Record why a non-default agent was picked under the plan's Decisions; if it becomes the project's norm, put it in the roster.
+- Record why a non-default agent was picked under the plan's Decisions; if it becomes the project's norm, put it in the roster;
+  if the owner wants it everywhere, in the user-level CLAUDE.md (see "Remember what the owner picks").
 
 ## Limits
 
