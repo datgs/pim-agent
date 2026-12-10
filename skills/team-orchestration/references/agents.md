@@ -37,15 +37,14 @@ codex needs `--no-daemon`; agy is unverified. Write what you learn into the reco
 
 Lead: Claude Code Opus `medium`; Fable for a very large plan with many teammates and long unattended runs.
 Teammate chain (owner decision 2026-12-07):
-1. **hd-agent** `--provider hdwebsoft-proxy --model deepseek-v4-1-flash`: text-only, 500K context. Default for scoped coding rounds.
+1. **hd-agent** `--provider hdwebsoft-proxy --model deepseek-v4-1-flash`: reads images, 500K context. Default for scoped coding rounds, web/UI rounds with screenshots included.
 2. **Antigravity `agy`, Gemini 4 Neon**: only if `command -v agy` succeeds, `agy models` lists a Neon slug, and a test launch shows
    a reported status in `hc get`. hc knows a status only if the program reports it itself (OSC 7501); if agy does not,
    `hc wait` cannot tell when it is done → skip it. Launch `agy --model <neon slug> --dangerously-skip-permissions`.
 3. **Claude Code Sonnet `medium`** (`claude --model sonnet --effort medium`).
 
 Claude Opus stays for: hard rounds (data migration, performance, concurrency, security, shared files on the critical path:
-`medium`/`high` from the start), design and review before a gate (`high`), and any round that needs image input (DeepSeek is
-text-only). Fable: major refactor or migration, overall architecture, a design rejected twice, one round at a time.
+`medium`/`high` from the start), design and review before a gate (`high`). Fable: major refactor or migration, overall architecture, a design rejected twice, one round at a time.
 Pick by how hard the round is, not by how clear its spec is. An Opus design round before each big group of rounds; an Opus review
 before each gate, fixes by the default worker. Set model and effort in the template command.
 
@@ -57,7 +56,7 @@ before each gate, fixes by the default worker. Set model and effort in the templ
 
 Fall back to the next agent at once (no reopen) when: hc status is `error`; status stays `idle` with no report after the task was
 sent (a missing API key leaves hc at idle, not error, so `hc wait` just times out); the watchdog flags DEAD/STALE; the round
-was reopened once on the same agent and is still red; the task needs image input.
+was reopened once on the same agent and is still red.
 
 Escalate in a **new session** on the same worktree with a short root-cause handoff, never `/model` inside the old one: switching
 models mid-session loses the prompt cache and earlier reasoning.

@@ -25,9 +25,9 @@ Before the first `hc` use in a session run `hc --skill` and follow it; this skil
   `## Team workers` in the user-level CLAUDE.md → default below; **Claude Sonnet is always the last fallback**. Write down what
   the owner picks (project roster or user-level CLAUDE.md) so the next session needn't ask. [references/agents.md](references/agents.md).
 - **Default agent**: lead = Claude Code Opus `medium` (Fable for a very large plan). Teammates = hd-agent on DeepSeek
-  (`--provider hdwebsoft-proxy --model deepseek-v4-1-flash`, text-only) → fallback Antigravity `agy` Gemini 4 Neon (only if it
+  (`--provider hdwebsoft-proxy --model deepseek-v4-1-flash`, reads images; also web/UI rounds with screenshots) → fallback Antigravity `agy` Gemini 4 Neon (only if it
   reports status to hc) → Claude Code Sonnet `medium`. Hard rounds (migration, perf, concurrency, security, critical-path
-  shared files), design, review before a gate and rounds needing images stay on Claude Opus. Stuck → verify, raise effort,
+  shared files), design and review before a gate stay on Claude Opus. Stuck → verify, raise effort,
   next agent in the chain, Opus, Fable. Details: [references/agents.md](references/agents.md).
 - **The owner decides** anything that changes behavior or rules: ask with AskUserQuestion, concrete options, recommended first.
   Ask only once the team has enough work (the dialog blocks the lead). Internal technical choices (ordering, temporary bridges)

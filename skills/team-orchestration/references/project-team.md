@@ -18,7 +18,7 @@ Claude-only — fine for the lead's own notes, never for team setup).
 | coding fallback 1 (only if agy reports status) | agy | gemini 4 neon | — | <project>-dev-agy |
 | coding fallback 2 | claude | sonnet | medium | <project>-dev-claude |
 | coding (hard: migration, perf, concurrency…) | claude | opus | medium | <project>-dev-hard |
-| design / review / image input | claude | opus | high | <project>-design |
+| design / review | claude | opus | high | <project>-design |
 | hardest problems (per round) | claude | fable | medium | <project>-fable |
 
 ## Limits and paths

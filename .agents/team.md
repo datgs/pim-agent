@@ -8,7 +8,7 @@
 | coding fallback 1 (only if agy reports status) | agy | gemini 4 neon | — | hd-agent-dev-agy |
 | coding fallback 2 | claude | sonnet | medium | hd-agent-dev-claude |
 | coding (hard: migration, perf, concurrency…) | claude | opus | medium | hd-agent-dev-hard |
-| design / review / image input | claude | opus | high | hd-agent-design |
+| design / review | claude | opus | high | hd-agent-design |
 | hardest problems (per round) | claude | fable | medium | hd-agent-fable |
 
 ## Limits and paths
