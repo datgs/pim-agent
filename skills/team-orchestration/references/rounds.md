@@ -56,6 +56,8 @@ The lead coordinates; the teammate works out the how. The lead's job is to make 
 - **Carry the owner's words.** Quote the owner's request as given; anything the lead adds is marked as the lead's suggestion.
 - **Say what is checked and what is a guess.** "Verified: …" vs "Suspected: … — confirm first". A guess stated as fact gets
   "confirmed" by the teammate.
+- **Images (screenshots, mockups) go in as absolute paths** in the brief: hd-agent attaches image paths in an incoming message
+  straight to an image-capable model, so the teammate sees them from the first message.
 - **End with "done when"**: 1–3 checks anyone can run (a repro that fails before and passes after, a command, a visible result).
 - **Before sending, reread against the request**: every point the owner asked for is in the brief, nothing the owner did not ask
   for slipped in. Unsure what the owner meant → ask the owner, don't let the teammate guess.
