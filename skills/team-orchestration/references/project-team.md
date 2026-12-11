@@ -1,14 +1,20 @@
 # Project team file and keeping projects apart
 
-## The team file: `.agents/team.md` in the project repo
+## The team files: `~/.config/team-orchestration/`, outside every repo
 
-Which agents a project uses is remembered **inside that project**, so a later session, another machine or another lead resumes
-with the same team. Committed with the repo; AGENTS.md holds one pointer line: `Team setup: .agents/team.md`.
-Not in this skill, not in another repo, not in Claude's auto memory (`~/.claude/projects/…/memory` is per machine, per path,
-Claude-only — fine for the lead's own notes, never for team setup).
+Team setup belongs to the **owner, not the repo**: other people clone the same repo with other agents, keys and machines, so
+it is never committed or pushed.
+- `~/.config/team-orchestration/workers.md` — the owner's choices for all projects (agent order, launch lines, quirks).
+- `~/.config/team-orchestration/projects/<project>.md` — one project (`<project>` = repo folder name): roster, orchestrator,
+  limits, paths, standing requests. Format below.
+Not in the repo, not in this skill, not in Claude's auto memory (per machine, per path, Claude-only — fine for the lead's own
+notes, never for team setup). Another machine → copy the folder over (or keep it in the owner's dotfiles).
+An old `.agents/team.md` in a repo → move its content here, tell the owner, and leave removing it from the repo to the owner.
 
 ```markdown
 # Team — <project>
+
+Orchestrator: hc   <!-- or t3; set after asking the owner -->
 
 ## Roster
 | Role | Agent CLI | Model | Effort | hc template |
@@ -32,11 +38,11 @@ Claude-only — fine for the lead's own notes, never for team setup).
 ```
 
 Rules:
-- New project without the file → start on the defaults in [agents.md](agents.md), propose the file to the owner, commit it.
+- New project without the file → start on the defaults in [agents.md](agents.md), create the file, tell the owner (no commit).
 - A choice for one plan stays in that plan's Decisions; move it here only when the owner says it holds beyond the plan.
 - Owner changes a standing request → edit that line and its date; don't append a contradicting one.
 - Owner adds or swaps an agent for the project (e.g. "use codex for frontend") → update the roster and say so in the report.
-  Keep Claude Sonnet as the last coding fallback row. Choices for every project go to the user-level CLAUDE.md instead
+  Keep Claude Sonnet as the last coding fallback row. Choices for every project go to `workers.md` instead
   ([agents.md](agents.md#remember-what-the-owner-picks)).
 
 ## Keep projects apart
@@ -52,6 +58,6 @@ Several projects can run teams on one machine and one hc core at once; `hc ls` l
 - Worktree cleanup, branch deletion and test-database cleanup only inside this repo and under `<project>/…` branches and the
   project's DB prefix.
 - Standing requests are per project: one given in project A does not apply to B. If the owner says it holds for every project,
-  it goes into this skill or the global CLAUDE.md, never into another repo's team file.
+  it goes into `workers.md`, never into another project's team file.
 - Reports, round IDs and Decisions never cross into another project's plan. An `<hc from=…>` from a terminal outside your team
   → don't act on it; tell the owner if it looks misrouted.

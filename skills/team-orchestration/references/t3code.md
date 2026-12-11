@@ -7,13 +7,13 @@ Source: T3's MCP orchestrator tools and the instructions T3 injects (`## T3 Code
 
 ## Which one am I in
 
-`.agents/team.md` already says `Orchestrator: …` → use that. Otherwise check the markers below; when in doubt, ask.
+The project team file (`~/.config/team-orchestration/projects/<project>.md`) already says `Orchestrator: …` → use that. Otherwise check the markers below; when in doubt, ask.
 
 | Marker | Means |
 |---|---|
 | T3 tools present: `delegate_task`, `orchestrator_capabilities`, `task_status` (Claude Code: `mcp__t3-code__…`, may need ToolSearch) or a `## T3 Code orchestration` section in your instructions | inside T3 Code → this file |
 | `$HC_TERMINAL_ID` set | inside an hc terminal → [rounds.md](rounds.md) |
-| both, neither, or unsure | ask the owner which one to use (neither installed → hc or T3 must be set up first; don't spawn agents by hand), then record `Orchestrator: hc\|t3` in `.agents/team.md` |
+| both, neither, or unsure | ask the owner which one to use (neither installed → hc or T3 must be set up first; don't spawn agents by hand), then record `Orchestrator: hc\|t3` in the project team file |
 
 `T3CODE_THREAD_ID` in the environment is a T3 marker too, but T3 sets it only for some providers (Pi, ACP, …): don't rely
 on it alone.
@@ -23,7 +23,7 @@ on it alone.
 1. Once per thread: `orchestrator_capabilities` — lists the providers (`providerInstanceId`), models and options available.
    Map the roster onto it: the first agent in the owner's order that is listed; Claude Sonnet stays last. An agent missing
    from the list → say so to the owner, don't silently swap (T3 forbids unasked switches; a fallback order recorded in the
-   roster or `## Team workers` counts as asked).
+   project team file or `workers.md` counts as asked).
 2. Commit the plan first: a worktree child starts **from the parent commit, uncommitted edits stay out**.
 3. `delegate_task` with:
    - `task`: the full brief ([rounds.md](rounds.md#briefing-well--not-shallow-not-a-spec)). **The child gets no parent history**,

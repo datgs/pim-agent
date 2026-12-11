@@ -1,6 +1,6 @@
 # Recovery (crash, compact, new machine)
 
-1. Confirm the project (repo root). Read `.agents/team.md`, then the plan: "resume here", Decisions, the round list.
+1. Confirm the project (repo root). Read the team setup in `~/.config/team-orchestration/`, then the plan: "resume here", Decisions, the round list.
 2. `hc ls` (keep only terminals labelled `project=<project>`), `git worktree list`, `git worktree prune`,
    `git branch --list '<project>/*'`; delete branches already merged.
 3. New machine → templates missing: recreate `<project>-<role>` from the roster with this machine's paths

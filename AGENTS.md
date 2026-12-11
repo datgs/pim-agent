@@ -42,4 +42,3 @@ Read the topic doc only when its trigger applies to keep context lean.
 
 If a task spans multiple areas, read each relevant doc.
 
-Team setup: .agents/team.md

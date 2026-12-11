@@ -8,15 +8,16 @@ description: "Run a team of agent teammates like a human team with herdr-core (h
 Lessons from long multi-round plans run by a lead and up to 7 teammates. The orchestrator is whichever the lead runs in:
 - **hc** (herdr-core, not the old `herdr`): `$HC_TERMINAL_ID` is set. Before the first `hc` use run `hc --skill` and follow it.
 - **T3 Code**: T3 tools (`delegate_task`, `orchestrator_capabilities`) are present → use them, per [references/t3code.md](references/t3code.md).
-- Both, neither, or unsure → just ask the owner which one to use, then record it in `.agents/team.md` (`Orchestrator: hc|t3`)
+- Both, neither, or unsure → just ask the owner which one to use, then record it in the project's team file (`Orchestrator: hc|t3`)
   so the next session doesn't ask. Rules below apply to both; the hc commands in rounds.md map to T3 tools in t3code.md.
 
 ## Start of every session
 
 1. Confirm the project: repo root (`git rev-parse --show-toplevel`). Everything below applies to this project only.
-2. Read the project's team file `.agents/team.md` (roster, limits, standing owner requests), then the active plan in
+2. Read the owner's team setup — `~/.config/team-orchestration/workers.md` (all projects) and `~/.config/team-orchestration/projects/<project>.md` (this project: roster, orchestrator,
+   limits, standing owner requests; `<project>` = repo folder name) — then the active plan in
    `docs/plans/active/`: "resume here", Decisions, the round list. Repo values override the defaults in this skill.
-3. No team file → new project: follow [references/project-team.md](references/project-team.md) to create it.
+3. No project team file → follow [references/project-team.md](references/project-team.md) to create it.
 
 ## Core rules
 
@@ -25,8 +26,8 @@ Lessons from long multi-round plans run by a lead and up to 7 teammates. The orc
 - **Brief with care, check against the brief**: look before briefing, quote the owner's request, mark guesses, end with "done when";
   on the report, check each "done when" and the diff scope yourself. Details: [references/rounds.md](references/rounds.md#briefing-well--not-shallow-not-a-spec).
 - **Teammate agents are the owner's choice**: any agent CLI, several per team. Order: owner's request → project roster →
-  `## Team workers` in the user-level CLAUDE.md → default below; **Claude Sonnet is always the last fallback**. Write down what
-  the owner picks (project roster or user-level CLAUDE.md) so the next session needn't ask. [references/agents.md](references/agents.md).
+  `workers.md` → default below; **Claude Sonnet is always the last fallback**. Write down what the owner picks (project file or
+  `workers.md`) so the next session needn't ask. [references/agents.md](references/agents.md).
 - **Default agent**: lead = Claude Code Opus `medium` (Fable for a very large plan). Teammates = hd-agent on DeepSeek
   (`--provider hdwebsoft-proxy --model deepseek-v4-1-flash`, reads images; also web/UI rounds with screenshots) → fallback Antigravity `agy` Gemini 4 Neon (only if it
   reports status to hc) → Claude Code Sonnet `medium`. Hard rounds (migration, perf, concurrency, security, critical-path
@@ -35,7 +36,8 @@ Lessons from long multi-round plans run by a lead and up to 7 teammates. The orc
 - **The owner decides** anything that changes behavior or rules: ask with AskUserQuestion, concrete options, recommended first.
   Ask only once the team has enough work (the dialog blocks the lead). Internal technical choices (ordering, temporary bridges)
   the lead decides and records under Decisions.
-- **State lives in the project repo only**: the plan (round state, Decisions) and `.agents/team.md` (who is on the team). No
+- **Plan state lives in the project repo** (round state, Decisions); **team setup lives with the owner**, outside every repo, in
+  `~/.config/team-orchestration/` — each person has their own agents and machines, so it is never committed or pushed. No
   private lead folder, no task DB, no team setup in Claude's auto memory. Scratchpad reports are temporary; copy what must
   survive into the plan. Commit with explicit paths: `git commit -m … -- <file>`.
 - **Two levels of testing, any stack**: a round runs only quick tests of what it touched; thorough suites (full unit, full e2e,
