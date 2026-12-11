@@ -1,4 +1,4 @@
-import { chmod, mkdir } from "node:fs/promises";
+import { chmod, mkdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { type Static, Type } from "typebox";
 import { Value } from "typebox/value";
@@ -126,7 +126,8 @@ export class PimSettings {
     PimSettings.loadPromise ??= (async () => {
       let raw: unknown;
       try {
-        raw = await Bun.file(path).json();
+        // node:fs, not Bun.file().json(): see Fs.readJsonOrEmpty.
+        raw = JSON.parse(await readFile(path, "utf8"));
       } catch {
         raw = {};
       }

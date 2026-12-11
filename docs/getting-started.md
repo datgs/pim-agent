@@ -28,6 +28,23 @@ bun install -g github:tuong-nguyen-vn/hd-agent
 hd-agent
 ```
 
+### Windows
+
+Chạy lệnh cài đặt trong **Git Bash** (cài [Git for Windows](https://git-scm.com/download/win) trước). Script tự cài Bun/Pi qua PowerShell nếu thiếu và thêm `~/.bun/bin` vào `~/.bashrc`. Sau đó mở cửa sổ Git Bash **mới** rồi chạy `hd-agent`.
+
+Muốn dùng `hd-agent` trong **PowerShell** / Windows Terminal, thêm thư mục bin của Bun vào `PATH` của user (chỉ cần làm một lần), rồi mở cửa sổ mới:
+
+```powershell
+[Environment]::SetEnvironmentVariable('Path', ([Environment]::GetEnvironmentVariable('Path','User').TrimEnd(';') + ";$env:USERPROFILE\.bun\bin"), 'User')
+```
+
+Kiểm tra: `hd-agent --version` in ra phiên bản Pi; `hd-agent` mở TUI, gõ `/login` để chọn provider.
+
+Xử lý sự cố:
+
+- **`hd-agent: command not found`**: `~/.bun/bin` (`%USERPROFILE%\.bun\bin`) chưa nằm trong `PATH`. Mở cửa sổ mới hoặc thêm như trên.
+- **`hd-agent` thoát ngay, không in gì**: đã sửa ở bản `main` mới (thiếu `~/.pim/settings.json` làm Bun trên Windows thoát im lặng). Chạy lại script cài đặt để cập nhật; tạm thời có thể tạo file: `mkdir -p ~/.pim && echo '{}' > ~/.pim/settings.json`.
+
 ---
 
 ## Cấu hình Provider và API Key
@@ -304,6 +321,23 @@ bun install -g github:tuong-nguyen-vn/hd-agent
 ```sh
 hd-agent
 ```
+
+### Windows
+
+Run the one-command installer from **Git Bash** (install [Git for Windows](https://git-scm.com/download/win) first). It installs Bun and Pi through PowerShell when missing and adds `~/.bun/bin` to `~/.bashrc`. Then open a **new** Git Bash window and run `hd-agent`.
+
+To use `hd-agent` from **PowerShell** or Windows Terminal, add Bun's bin folder to your user `PATH` once, then open a new window:
+
+```powershell
+[Environment]::SetEnvironmentVariable('Path', ([Environment]::GetEnvironmentVariable('Path','User').TrimEnd(';') + ";$env:USERPROFILE\.bun\bin"), 'User')
+```
+
+Verify: `hd-agent --version` prints the Pi version; `hd-agent` launches the TUI, then run `/login` to pick a provider.
+
+Troubleshooting:
+
+- **`hd-agent: command not found`**: `~/.bun/bin` (`%USERPROFILE%\.bun\bin`) is not on `PATH` in this shell. Open a new window or add it as above.
+- **`hd-agent` exits immediately and prints nothing**: fixed in current `main` (a missing `~/.pim/settings.json` made startup exit silently under Bun on Windows). Re-run the installer to update; as a workaround run `mkdir -p ~/.pim && echo '{}' > ~/.pim/settings.json`.
 
 ---
 

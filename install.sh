@@ -186,12 +186,39 @@ install_or_update_launcher() {
   fi
 }
 
+# Git Bash does not put Bun on PATH for new shells. Persist it (idempotently)
+# so `hd-agent` keeps working after this terminal closes.
+persist_windows_path() {
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*) ;;
+    *) return ;;
+  esac
+
+  rc="$HOME/.bashrc"
+  if [ -f "$rc" ] && grep -Fq ".bun/bin" "$rc"; then
+    return
+  fi
+
+  log "Adding Bun to PATH in $rc"
+  {
+    printf '\n# bun\n'
+    printf 'export BUN_INSTALL="$HOME/.bun"\n'
+    printf 'export PATH="$BUN_INSTALL/bin:$PATH"\n'
+  } >>"$rc"
+}
+
 print_summary() {
   log "HD Agent is ready"
   printf 'Bun:     %s\n' "$(bun --version)"
   printf 'Pi:      %s\n' "$(hd-agent --version)"
   printf 'Command: %s\n' "$(command -v hd-agent)"
   printf '\nRun HD Agent with:\n\n  hd-agent\n\n'
+  case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+      printf 'Windows: open a new Git Bash window before running hd-agent.\n'
+      printf 'For PowerShell, add %s\\.bun\\bin to your user PATH (see "Windows" in the README).\n\n' "$USERPROFILE"
+      ;;
+  esac
 }
 
 refresh_path
@@ -200,4 +227,5 @@ install_pi
 remove_legacy_pi_package
 install_or_update_pi_package
 install_or_update_launcher
+persist_windows_path
 print_summary

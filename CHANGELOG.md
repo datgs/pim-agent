@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Fixes
+
+- Windows: `hd-agent` no longer exits silently with no output when `~/.pim/settings.json` does not exist. Settings and other JSON config reads now use `node:fs` instead of `Bun.file().json()`, which never settled for a missing file inside Pi on Windows.
+- Windows: the installer persists `~/.bun/bin` in `~/.bashrc` under Git Bash, and README / getting-started gain a Windows section (Git Bash, PowerShell `PATH`, troubleshooting).
+
 ## v0.20.0
 
 ### Features

@@ -11,6 +11,7 @@ _**HD Agent extends Pi with an opinionated, Bun-native agent experience.**_
 A Bun-native extension pack for [Pi](https://pi.dev/): web access, subagents, revamped core tools, ANSI-compatible themes, fzf-style completions, Telegram mode, and more. Preliminary score of [37.8% on Terminal-Bench 2.0](#terminal-bench-20) with locally hosted Qwen3.6-35B, rivalling Claude Code + Sonnet 4.5.
 
 - [Quick Start](#quick-start)
+  - [Windows](#windows)
   - [Enabling/Disabling Extensions](#enablingdisabling-extensions)
   - [API Keys (Optional)](#api-keys-optional)
   - [HD Agent Configuration](#hd-agent-configuration)
@@ -67,6 +68,28 @@ If `hd-agent` cannot locate Pi, make sure `pi` is on your `PATH`, or set:
 ```sh
 PIM_PI_CLI=/path/to/pi/dist/cli.js hd-agent
 ```
+
+### Windows
+
+Run the one-command installer from **Git Bash** (install [Git for Windows](https://git-scm.com/download/win) first); it installs Bun and Pi through PowerShell when they are missing and adds `~/.bun/bin` to `~/.bashrc`. Then open a **new** Git Bash window and run `hd-agent`.
+
+To use `hd-agent` from **PowerShell** or Windows Terminal as well, add Bun's bin folder to your user `PATH` once, then open a new window:
+
+```powershell
+[Environment]::SetEnvironmentVariable('Path', ([Environment]::GetEnvironmentVariable('Path','User').TrimEnd(';') + ";$env:USERPROFILE\.bun\bin"), 'User')
+```
+
+Verify in either shell:
+
+```sh
+hd-agent --version   # prints the Pi version
+hd-agent             # launches the TUI; run /login to pick a provider
+```
+
+Troubleshooting:
+
+- **`hd-agent: command not found`**: `~/.bun/bin` (`%USERPROFILE%\.bun\bin`) is not on `PATH` in this shell. Open a new window or add it as above.
+- **`hd-agent` exits immediately and prints nothing**: fixed in current `main` (a missing `~/.pim/settings.json` made startup exit silently under Bun on Windows). Re-run the installer to update; as a workaround, create the file with `mkdir -p ~/.pim && echo '{}' > ~/.pim/settings.json`.
 
 ### Enabling/Disabling Extensions
 

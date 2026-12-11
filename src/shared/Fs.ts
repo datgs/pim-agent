@@ -1,4 +1,4 @@
-import { chmod, mkdir, rename, stat } from "node:fs/promises";
+import { chmod, mkdir, readFile, rename, stat } from "node:fs/promises";
 import { dirname } from "node:path";
 
 export class Fs {
@@ -7,7 +7,9 @@ export class Fs {
     fallback: T
   ): Promise<T> {
     try {
-      return (await Bun.file(filePath).json()) as T;
+      // node:fs, not Bun.file().json(): on Windows the latter never settles
+      // for a missing file inside Pi, so startup exits silently with code 0.
+      return JSON.parse(await readFile(filePath, "utf8")) as T;
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === "ENOENT") {
         return fallback;
