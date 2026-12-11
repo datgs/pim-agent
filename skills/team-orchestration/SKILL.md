@@ -1,12 +1,15 @@
 ---
 name: team-orchestration
-description: "Run a team of agent teammates like a human team with herdr-core (hc) and git worktrees: the lead splits a plan into rounds, briefs teammates, waits for reports, verifies merges, closes rounds. Use for multi-round plans (docs/plans/active/ or similar), or when the user says chạy team, giao teammate, mở lượt, điều phối, lead, worktree cho agent, or wants long work done by several agents in parallel."
+description: "Run a team of agent teammates like a human team with herdr-core (hc) or T3 Code delegation and git worktrees: the lead splits a plan into rounds, briefs teammates, waits for reports, verifies merges, closes rounds. Use for multi-round plans (docs/plans/active/ or similar), or when the user says chạy team, giao teammate, mở lượt, điều phối, lead, worktree cho agent, or wants long work done by several agents in parallel."
 ---
 
 # Team orchestration
 
-Lessons from long multi-round plans run by a lead and up to 7 teammates. The tool is herdr-core (`hc`), not the old `herdr`.
-Before the first `hc` use in a session run `hc --skill` and follow it; this skill only adds how to run a team on top.
+Lessons from long multi-round plans run by a lead and up to 7 teammates. The orchestrator is whichever the lead runs in:
+- **hc** (herdr-core, not the old `herdr`): `$HC_TERMINAL_ID` is set. Before the first `hc` use run `hc --skill` and follow it.
+- **T3 Code**: T3 tools (`delegate_task`, `orchestrator_capabilities`) are present → use them, per [references/t3code.md](references/t3code.md).
+- Both → ask the owner once and record it in `.agents/team.md`; neither → tell the owner. Rules below apply to both;
+  the hc commands in rounds.md map to T3 tools in t3code.md.
 
 ## Start of every session
 
@@ -51,6 +54,7 @@ Before the first `hc` use in a session run `hc --skill` and follow it; this skil
 | Splitting the plan, opening a round, writing templates, waiting, reading reports, merging, closing | [references/rounds.md](references/rounds.md) |
 | Teammates run tests, writing a brief's test line, opening a check round, shared services | [references/testing.md](references/testing.md) |
 | Crash, `/compact`, new machine, lost reports | [references/recovery.md](references/recovery.md) |
+| The lead runs inside T3 Code | [references/t3code.md](references/t3code.md) |
 
 ## Never
 
