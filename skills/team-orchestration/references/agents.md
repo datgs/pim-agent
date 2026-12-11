@@ -43,10 +43,13 @@ Teammate chain (owner decision 2026-12-07):
    `hc wait` cannot tell when it is done → skip it. Launch `agy --model <neon slug> --dangerously-skip-permissions`.
 3. **Claude Code Sonnet `medium`** (`claude --model sonnet --effort medium`).
 
-Claude Opus stays for: hard rounds (data migration, performance, concurrency, security, shared files on the critical path:
-`medium`/`high` from the start), design and review before a gate (`high`). Fable: major refactor or migration, overall architecture, a design rejected twice, one round at a time.
-Pick by how hard the round is, not by how clear its spec is. An Opus design round before each big group of rounds; an Opus review
-before each gate, fixes by the default worker. Set model and effort in the template command.
+**Opus plans, workers code** (owner 2026-12-11). Claude Opus does: design, review before a gate (`high`), and for a hard feature
+(data migration, performance, concurrency, security, shared files on the critical path) a **plan round** (`medium`/`high`):
+ADR + contract updates + `docs/plans/active/<slug>.md` split into worker rounds, each with exact files, signatures, edge cases
+and the focused tests to write. The coding rounds then go to the default worker (hd-agent), one brief per planned round; Opus
+reviews the risky diff before the merge. Opus codes only after a worker round failed twice on the same item. Fable: major
+refactor or migration plan, overall architecture, a design rejected twice, one round at a time. Set model and effort in the
+template command.
 
 ## When a teammate is stuck
 
@@ -57,6 +60,10 @@ before each gate, fixes by the default worker. Set model and effort in the templ
 Fall back to the next agent at once (no reopen) when: hc status is `error`; status stays `idle` with no report after the task was
 sent (a missing API key leaves hc at idle, not error, so `hc wait` just times out); the watchdog flags DEAD/STALE; the round
 was reopened once on the same agent and is still red.
+
+**Exception — hd-agent `error` from a proxy 429 (`model_cooldown`, TPM limit):** not a reason to fall back. The limit is shared
+by every user of the proxy, not set by one session's size. pi already retries (`~/.pi/agent/settings.json` `retry`: maxRetries 8,
+baseDelayMs 5000, maxAgentDelayMs 60000 ≈ 5 min); if it still stops, wait a minute and `hc send <t> "continue"`.
 
 Escalate in a **new session** on the same worktree with a short root-cause handoff, never `/model` inside the old one: switching
 models mid-session loses the prompt cache and earlier reasoning.
@@ -85,6 +92,8 @@ Roster changes go to the owner for approval, then into the project team file. Pr
 
 - Teammate limit from the project team file (default 5).
 - Keep each teammate under ~300k tokens; if it passes that mid-round, let it finish the round and retire it.
+- No extra cap on how many hd-agent/DeepSeek teammates run at once or on their session size (owner 2026-12-10: capacity
+  is added on the proxy side).
 
 ## Templates (`~/.config/herdr-core/templates/<project>-<role>.md`)
 
