@@ -6,6 +6,7 @@
 
 - Windows: `hd-agent` no longer exits silently with no output when `~/.pim/settings.json` does not exist. Settings and other JSON config reads now use `node:fs` instead of `Bun.file().json()`, which never settled for a missing file inside Pi on Windows.
 - Windows: the installer persists `~/.bun/bin` in `~/.bashrc` under Git Bash, and README / getting-started gain a Windows section (Git Bash, PowerShell `PATH`, troubleshooting).
+- Windows: the `bash` tool no longer fails with `execvpe(/bin/bash) failed` when `bash` on PATH is the WSL launcher (`System32\bash.exe`); it skips the launcher and runs Git for Windows' bash.
 
 ## v0.20.0
 

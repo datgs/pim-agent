@@ -4,6 +4,7 @@ import {
   DRAIN_GRACE_MS,
   KILL_GRACE_MS,
 } from "./schema";
+import { bashExecutable } from "./shell";
 
 type Reader = ReadableStreamDefaultReader<Uint8Array>;
 
@@ -90,7 +91,7 @@ export async function runBashCommand(
   // spawning an extra hidden console window.
   const isWindows = process.platform === "win32";
   const proc = Bun.spawn({
-    cmd: ["bash", "-lc", command],
+    cmd: [bashExecutable(), "-lc", command],
     cwd,
     stdout: "pipe",
     stderr: "pipe",
