@@ -1,7 +1,7 @@
 import { appendFileSync, mkdirSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { ReadDedup } from "../../shared/ReadDedup";
+import { ReadCoverage } from "../../shared/ReadCoverage";
 
 const STATS_PATH = `${process.env.HOME}/.pi/read-dedup-stats.jsonl`;
 const ERRORS_PATH = `${process.env.HOME}/.pi/read-dedup-errors.jsonl`;
@@ -9,8 +9,6 @@ const ERRORS_PATH = `${process.env.HOME}/.pi/read-dedup-errors.jsonl`;
 // Fail-open means dedup errors degrade to a plain read — invisible by
 // design. But a permanently broken dedup must not be invisible forever:
 // it would show up only as a mysteriously zero hit rate in the stats.
-// Each distinct error is therefore appended to the error log exactly
-// once per process — same pattern as next-action's reporting.
 const reported = new Set<string>();
 export function reportOnce(where: string, err: unknown): void {
   const key = `${where}:${err instanceof Error ? err.message : String(err)}`;
@@ -30,23 +28,21 @@ export function reportOnce(where: string, err: unknown): void {
   }
 }
 
-// Below this size the stub (~230 chars) saves too little to be worth the
-// reference indirection — and for the smallest files it would actually cost
-// more than the content it replaces. The gate is deliberately coarse: exact
-// savings do not matter, only that a hit is never a net loss.
-export const MIN_STUBBABLE_BYTES = 1024;
+// Below this estimate the stub indirection costs more in reference-following
+// than the bytes it saves.
+export const MIN_SAVINGS_BYTES = 1024;
 
-export function makeStub(path: string): string {
-  // The escape hatch is deliberate: re-reading is the model's memory-refresh
-  // mechanism in long sessions, and a stubbed read must never be a dead end.
-  // Because the cache key includes the window, any different range bypasses
-  // dedup naturally — the stub says so, turning a soft block into an
-  // informed choice.
+export function makeStub(
+  path: string,
+  coveredStart: number,
+  coveredEnd: number
+): string {
   return (
-    `[unchanged] ${path} has not changed since your earlier identical read ` +
-    `in this session — refer to that tool result instead of re-reading. ` +
-    `If you no longer have that content available, read a narrower range ` +
-    `(e.g. start=1) to force a fresh read.`
+    `[already read] ${path} lines ${coveredStart}-${coveredEnd} are unchanged ` +
+    `since your earlier read in this session (mtime+size verified identical) — ` +
+    `refer to that tool result instead of re-reading. The content is guaranteed ` +
+    `identical, so do not re-read just to "refresh" it. Only read again if you ` +
+    `need lines outside this range.`
   );
 }
 
@@ -65,71 +61,73 @@ function fingerprint(
 }
 
 /**
- * Decide whether this read can be answered with a stub instead of disk
- * content. Returns the stub text on a hit, undefined otherwise.
- *
- * Correctness argument for stat-first: a hit requires the current
- * fingerprint to equal the fingerprint of the read the model already saw.
- * At that moment the bytes on disk are exactly the bytes the model has —
- * anything written afterward is irrelevant because the hit does not read.
+ * Decide whether this read is fully covered by content the model already
+ * received this session. Returns the stub text on a hit, undefined for a
+ * real read. Containment-only by design: partial overlap falls through
+ * rather than ever handing the model fragmented content.
  */
 export function tryDedup(
   absolutePath: string,
   start: number,
   end: number | undefined
 ): string | undefined {
-  ReadDedup.recordRead();
   const stat = fingerprint(absolutePath);
   if (!stat) {
     return undefined;
   }
-  const key = ReadDedup.key(absolutePath, start, end);
-  const entry = ReadDedup.lookup(key);
-  if (!entry) {
+  const hit = ReadCoverage.lookup(
+    absolutePath,
+    { start, ...(end === undefined ? {} : { end }) },
+    stat.mtimeMs,
+    stat.size
+  );
+  if (!hit) {
     return undefined;
   }
-  if (entry.mtimeMs !== stat.mtimeMs || entry.size !== stat.size) {
+  const stub = makeStub(absolutePath, hit.coveredStart, hit.coveredEnd);
+  if (hit.estimatedBytes - stub.length < MIN_SAVINGS_BYTES) {
     return undefined;
   }
-  if (entry.contentLen < MIN_STUBBABLE_BYTES) {
-    return undefined;
-  }
-  const stub = makeStub(absolutePath);
-  ReadDedup.recordHit(entry.contentLen - stub.length);
+  ReadCoverage.recordHit(hit.estimatedBytes - stub.length);
   return stub;
 }
 
-/** Record a completed read so later identical reads can be deduplicated. */
+/** Record the lines actually emitted so later reads can dedup against them. */
 export function recordRead(
   absolutePath: string,
-  start: number,
-  end: number | undefined,
-  contentLen: number
+  visibleStart: number,
+  visibleEnd: number,
+  totalLines: number,
+  bodyBytes: number
 ): void {
   const stat = fingerprint(absolutePath);
   if (!stat) {
     return;
   }
-  ReadDedup.store(ReadDedup.key(absolutePath, start, end), {
-    mtimeMs: stat.mtimeMs,
-    size: stat.size,
-    contentLen,
-  });
+  ReadCoverage.record(
+    absolutePath,
+    visibleStart,
+    visibleEnd,
+    totalLines,
+    bodyBytes,
+    stat.mtimeMs,
+    stat.size
+  );
 }
 
 /**
- * Wire cache invalidation and stats flushing. The stub refers to an earlier
- * result; if that result leaves the context, the reference dangles, so
- * compaction, tree navigation, and session switches all force a full clear.
+ * Wire coverage invalidation and stats flushing. A stub refers to an
+ * earlier result; if that result leaves the context the reference dangles,
+ * so compaction, tree navigation, and session switches all force a clear.
  */
 export function registerDedupLifecycle(pi: ExtensionAPI): void {
-  pi.on("session_compact", () => ReadDedup.clear());
-  pi.on("session_tree", () => ReadDedup.clear());
-  pi.on("session_before_switch", () => ReadDedup.clear());
+  pi.on("session_compact", () => ReadCoverage.clear());
+  pi.on("session_tree", () => ReadCoverage.clear());
+  pi.on("session_before_switch", () => ReadCoverage.clear());
 
   pi.on("session_shutdown", () => {
-    const stats = ReadDedup.drainStats();
-    ReadDedup.clear();
+    const stats = ReadCoverage.drainStats();
+    ReadCoverage.clear();
     if (stats.reads === 0) {
       return;
     }

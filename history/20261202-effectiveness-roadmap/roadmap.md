@@ -337,3 +337,98 @@ runs), EMNLP 2026 misalignment study (20,574 real sessions), SWE-chat
 Prompt rules cannot enforce behavior (corner-case overclaim above) —
 mechanical gates only. This is already the project's prime directive;
 the scan adds quantitative backing, not new direction.
+
+## Checkpoint pass 2 — verdict 2026-12-17
+
+### Read-dedup (#60): REMOVED per its own decision rule
+
+Stats window Dec 4 – Dec 17, sample now large enough to conclude:
+
+    total: 1,890 reads, 26 hits (1.4%), ~102 KB saved over 13 days
+
+Against the pre-registered rule (hit rate under ~5% on a meaningfully
+larger sample = dead weight, remove the feature), 1.4% is far below
+threshold. Error logs (read-dedup-errors.jsonl, next-action-errors.jsonl)
+remained empty the entire window — the machinery was healthy; the
+opportunity simply is not there. Real re-reads are rarer than the
+journal baseline suggested because the baseline counted naive shell
+duplication patterns the read tool never exhibits.
+
+Caveat acknowledged: ~30 sessions on Dec 17 cluster within milliseconds
+(a batch/stress run), inflating the denominator. Excluding them entirely
+the hit rate only rises to ~2.2% — still under half the removal threshold,
+so the verdict is robust to the contamination.
+
+Removal shipped as a single surgical commit: dedup.ts, ReadDedup.ts and
+their tests deleted, read/index.ts back to a plain read path. `bun run
+check`: 1,290 pass, 0 fail. Lesson recorded: pre-registered removal
+criteria work — the feature cost nothing to evaluate because the
+decision was made before the data existed.
+
+### Same-day reversal — exact-key died, containment lives (2026-12-17)
+
+The user challenged the removal within hours: same file, same intent,
+but the model shifts ranges slightly each time, so exact-key equality
+is the wrong key. Journal replay of 1,623 read calls (Dec 4-17)
+confirmed the hypothesis decisively:
+
+- 69% of re-reads are fully CONTAINED in previously-read ranges —
+  vs 7.5% exact duplicates. Pre-registered build gate was 40%.
+- 2.2MB of 5.4MB read bytes (41%) is contained re-read waste.
+- Edit-invalidation affects 34% of re-reads; effective hit floor
+  ~45% of re-reads — still 30x the exact-key opportunity.
+
+Containment-aware dedup (`ReadCoverage`, interval merging,
+fingerprint-per-hit, containment-only stubs, write/edit invalidation,
+lifecycle clears) shipped same day: 1,316 tests pass. Removal criteria
+pre-registered in docs/plans/active/read-context-reduction.md: hit rate
+under 20% of re-reads after 2 weeks = remove. Checkpoint due ~2026-12-31.
+
+The same replay also killed the TS-only AST-outline direction on paper:
+exploration reads are 50% markdown and 18% python, only 14% TypeScript.
+AST outlines shelved; the full pivot is documented in the design file.
+
+### Oracle cascade check (batch-2 candidate 1): no action needed
+
+oracle.md resolves `gpt-5.6-sol,claude-opus-5,gpt-6-luna` — cross-family
+by construction (gpt + claude), outside Google's same-family cascade
+zone. The persona already runs zero-shot with no follow-up channel,
+which independently reduces agreeableness drift. Item closed without
+work.
+
+### Scan batch 3 (arXiv, Dec 15-16 2026) — two independent confirmations
+
+1. **"Frames" (arXiv 2612.25352)**: across 206,753 model calls / 14,022
+   real sessions, cache WRITES are only 9.3% of prompt tokens but cost
+   54-68% of input spend. Hit-rate dashboards report healthy while the
+   budget leaks through rewrites. Implication: the metric that matters
+   for the phantom-user-message direction (batch-1 candidate 2) is
+   rewrite cost, not hit rate — and that direction is confirmed as the
+   correct cache-side lever.
+2. **"Reprise" (Microsoft, arXiv 2612.25827)**: reusing tool-response
+   KV caches across compaction cuts token cost per success up to 79.5%
+   on Pi/Codex harnesses. Provider-side technique, not actionable from
+   an extension pack — but independent confirmation that tool-response
+   bulk (our measured 61.8% of context) is the largest correct target.
+   Strengthens the AST-outline candidate (batch-2 candidate 2), which is
+   the harness-side lever on the same mass.
+3. oh-my-pi v19.6.1 changelog: subagents share one working tree,
+   cache-preserving compaction — upstream is moving on the same cache
+   problem; watch when bumping pi support.
+
+### Decision: AST outline reading enters design pass
+
+Batch-2 candidate 2 (AST outlines for exploration reads) is now the
+active item — it attacks the same 61.8% tool-result bulk that dedup
+failed to dent (dedup targeted repetition; the mass is in first-time
+read volume). Design questions to settle before implementation:
+
+1. Which reads become outlines — heuristic by file size/exploration
+   intent, or a separate tool/parameter the model chooses?
+2. How the model escalates from outline to full body (range reads
+   already exist — is the outline just a better table of contents for
+   the existing bounded-read discipline?).
+3. AST extraction cost: Bun-native parsing options (typescript compiler
+   API vs tree-sitter) and their per-read latency budget.
+4. Measurement plan upfront: what hit-rate equivalent decides keep/remove
+   before building (learned from dedup).

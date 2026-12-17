@@ -51,15 +51,19 @@ export default function (pi: ExtensionAPI): void {
           };
         }
       } catch (err) {
-        // Fall through to the normal read — but a permanently broken dedup
-        // must not be invisible; each distinct error is logged once.
         reportOnce("tryDedup", err);
       }
 
       const outcome = await readFile(absolutePath, range);
 
       try {
-        recordRead(absolutePath, range.start, range.end, outcome.body.length);
+        recordRead(
+          absolutePath,
+          outcome.visibleStart,
+          outcome.visibleEnd,
+          outcome.totalLines,
+          outcome.body.length
+        );
       } catch (err) {
         reportOnce("recordRead", err);
       }
