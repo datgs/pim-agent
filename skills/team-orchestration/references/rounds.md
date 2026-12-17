@@ -61,6 +61,8 @@ The lead coordinates; the teammate works out the how. The lead's job is to make 
   "confirmed" by the teammate.
 - **Images (screenshots, mockups) go in as absolute paths** in the brief: hd-agent attaches image paths in an incoming message
   straight to an image-capable model, so the teammate sees them from the first message.
+- **Test line, always**: "Test only: <the tests of the files you change, + the package typecheck>. Do NOT run the full suite,
+  e2e, whole packages or evals — the lead runs those once at the end." Never write "run all tests" in a brief or template.
 - **End with "done when"**: 1–3 checks anyone can run (a repro that fails before and passes after, a command, a visible result).
 - **Before sending, reread against the request**: every point the owner asked for is in the brief, nothing the owner did not ask
   for slipped in. Unsure what the owner meant → ask the owner, don't let the teammate guess.

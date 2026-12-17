@@ -17,7 +17,9 @@ Lessons from long multi-round plans run by a lead and up to 7 teammates. The orc
 2. Read the owner's team setup — `~/.config/team-orchestration/workers.md` (all projects) and `~/.config/team-orchestration/projects/<project>.md` (this project: roster, orchestrator,
    limits, standing owner requests; `<project>` = repo folder name) — then the active plan in
    `docs/plans/active/`: "resume here", Decisions, the round list. Repo values override the defaults in this skill.
-3. No project team file → follow [references/project-team.md](references/project-team.md) to create it.
+3. **First run** (no `workers.md`) → set up the owner's workers before any round: ask which agent CLIs they want, check each
+   one really works and is logged in, record them. Don't assume hd-agent. Steps: [references/agents.md](references/agents.md#first-run-set-up-the-owners-workers).
+4. No project team file → follow [references/project-team.md](references/project-team.md) to create it.
 
 ## Core rules
 
@@ -41,8 +43,10 @@ Lessons from long multi-round plans run by a lead and up to 7 teammates. The orc
   `~/.config/team-orchestration/` — each person has their own agents and machines, so it is never committed or pushed. No
   private lead folder, no task DB, no team setup in Claude's auto memory. Scratchpad reports are temporary; copy what must
   survive into the plan. Commit with explicit paths: `git commit -m … -- <file>`.
-- **Two levels of testing, any stack**: a round runs only quick tests of what it touched; thorough suites (full unit, full e2e,
-  real evals, VM) run once in a dedicated check round per module or batch. Briefs never ask a round for the thorough level.
+- **Workers test only their own part; the lead runs the whole suite once at the end.** Every brief has an explicit test line
+  naming only the tests of the files the round touched ("Test only: …; do NOT run the full suite, e2e, or whole packages").
+  When all rounds of a batch are merged, the lead opens one check round for the full suite; each real red becomes a fix round,
+  spread over several workers in parallel, each again testing only its own fix. Owners have asked for this repeatedly.
   Details: [references/testing.md](references/testing.md).
 - **Keep projects apart**: only this project's roster, templates, labels, worktrees, branches, test DBs and owner requests.
   Rules: [references/project-team.md](references/project-team.md#keep-projects-apart).

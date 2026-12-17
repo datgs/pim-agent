@@ -25,6 +25,21 @@ When the owner names a CLI or model for teammates, write it down so the next ses
     checked>; quirks: <…>
   ```
 
+## First run: set up the owner's workers
+
+When `~/.config/team-orchestration/workers.md` doesn't exist (or the owner asks to change workers):
+1. List what is installed: `command -v hd-agent pi claude codex agy omp opencode` (and any CLI the owner names).
+2. Ask the owner (AskUserQuestion, multi-select) which ones to use as workers and in what order. Offer only installed ones,
+   mention what each is good at; hd-agent is a suggestion, not a requirement. Claude Sonnet is always appended last.
+3. Check each chosen CLI really works (next section). A failure because it is not logged in or has no key → tell the owner the
+   exact command to run with `!` and wait, then re-check:
+   - Claude Code: `! claude /login` (or the owner's `ccs <profile>`); codex: `! codex login`; opencode: `! opencode auth login`;
+   - hd-agent / pi / omp: start it and run `/login <provider>` (hd-agent: `/login hdwebsoft-proxy`);
+   - others (agy, …): their own login command from `--help`.
+   Never ask for a key in chat and never write one into a file yourself.
+4. Write the working ones, in the owner's order, into `workers.md` with launch line, status-report result and date checked.
+   A CLI that still fails stays out, with the reason, and the owner is told.
+
 ## Trying a CLI for the first time
 
 `command -v` it, launch it once through a template in a throwaway hc terminal, send a one-line task and check `hc get` shows

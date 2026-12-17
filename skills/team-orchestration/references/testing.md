@@ -22,8 +22,9 @@ the lead opens one dedicated test teammate, pinned to one commit, that runs ever
 - VM, deploy and upgrade scenarios;
 - contract, parity and schema checks.
 
-That round fixes nothing. It separates real reds from load flakiness by re-running single files, and reports. The lead turns each
-real red into a fix round. Wave gates are check rounds.
+That round fixes nothing. It separates real reds from load flakiness by re-running single files, and reports. The lead groups the
+real reds by area and opens **one fix round per area, several workers in parallel**, each testing only its own fix; then one
+re-check round on the merged result. Wave gates are check rounds. Batch end = every round of the batch merged, not one round.
 
 Why: seven rounds running whole suites at once saturated the CPU and made every round 2–3× slower. Per-round VM scenarios queued
 on one stack lock and stretched a web round to ~2 h (2026-11-17, hdx-hive). Small UI/eval fix rounds that each ran the full web
@@ -36,6 +37,8 @@ suite, auth e2e and two 30-minute real-eval passes made the owner ask to keep ro
   tests of files that conflicted. Never re-run e2e/VM/eval because main moved.
 - **Templates, briefs and plan acceptance must not demand thorough checks per round.** Any line such as "run the full suite before
   reporting", "e2e green", "VM scenario green" or "real eval twice" silently overrides this file. Put those under the check round.
+- **Watch for it on every wake-up**: a worker whose screen shows a whole-suite run (`pytest` on a whole dir, `npm test`, `bun test`
+  with no path, full e2e) → `hc send` it to stop and run only its own tests. Owners noticed this before the lead did, three times.
 - **The lead's own briefs are the usual leak.** Templates can say "quick tests only" while the lead writes "npm test, typecheck,
   e2e …" into a fix-round brief. A round brief names only the quick checks listed above.
 - Slow test runs go in an hc terminal (`hc run --bg --rm --no-notify --name <id>-test "…"` + `hc wait <id>-test`) so the teammate
