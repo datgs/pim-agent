@@ -66,20 +66,38 @@ function fingerprint(
  * real read. Containment-only by design: partial overlap falls through
  * rather than ever handing the model fragmented content.
  */
-export function tryDedup(
+export async function tryDedup(
   absolutePath: string,
   start: number,
   end: number | undefined
-): string | undefined {
+): Promise<string | undefined> {
+  ReadCoverage.countRead();
+  if (!ReadCoverage.hasCoverage(absolutePath)) {
+    return undefined;
+  }
   const stat = fingerprint(absolutePath);
   if (!stat) {
     return undefined;
   }
+  // The hash — not the stat — decides identity. Stat-only fingerprints
+  // collide when an edit preserves size within one mtime tick (or a
+  // rewrite restores both); hashing the bytes on disk right now closes
+  // that class entirely. Cost is bounded: this read happens only when
+  // coverage exists, and Bun streams it in microseconds-to-milliseconds
+  // for text-file sizes.
+  let bytes: Uint8Array;
+  try {
+    bytes = new Uint8Array(await Bun.file(absolutePath).arrayBuffer());
+  } catch {
+    return undefined;
+  }
+  const contentHash = new Bun.CryptoHasher("sha1").update(bytes).digest("hex");
   const hit = ReadCoverage.lookup(
     absolutePath,
     { start, ...(end === undefined ? {} : { end }) },
     stat.mtimeMs,
-    stat.size
+    stat.size,
+    contentHash
   );
   if (!hit) {
     return undefined;
@@ -98,7 +116,8 @@ export function recordRead(
   visibleStart: number,
   visibleEnd: number,
   totalLines: number,
-  bodyBytes: number
+  bodyBytes: number,
+  contentHash: string
 ): void {
   const stat = fingerprint(absolutePath);
   if (!stat) {
@@ -111,7 +130,8 @@ export function recordRead(
     totalLines,
     bodyBytes,
     stat.mtimeMs,
-    stat.size
+    stat.size,
+    contentHash
   );
 }
 

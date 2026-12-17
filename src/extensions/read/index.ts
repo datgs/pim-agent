@@ -43,7 +43,7 @@ export default function (pi: ExtensionAPI): void {
       // any error in this block must degrade to a plain file read, never
       // break the read path itself.
       try {
-        const stub = tryDedup(absolutePath, range.start, range.end);
+        const stub = await tryDedup(absolutePath, range.start, range.end);
         if (stub !== undefined) {
           return {
             content: [{ type: "text", text: stub }],
@@ -62,7 +62,8 @@ export default function (pi: ExtensionAPI): void {
           outcome.visibleStart,
           outcome.visibleEnd,
           outcome.totalLines,
-          outcome.body.length
+          outcome.body.length,
+          outcome.contentHash
         );
       } catch (err) {
         reportOnce("recordRead", err);

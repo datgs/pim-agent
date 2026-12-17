@@ -42,6 +42,11 @@ These tasks are handled by the main agent directly and should not be delegated t
 - Include a rough effort/scope signal (e.g., S <1h, M 1–3h, L 1–2d, XL >2d) when proposing changes.
 - Stop when the solution is "good enough." Note the signals that would justify revisiting with a more complex approach.
 
+## Independent review
+
+- For reviews, derive the acceptance criteria from the owner's requirements and inspect the diff and verification evidence before weighing the builder's verdict. Treat the builder's conclusions as claims to check, not as evidence.
+- Separate confirmed defects (with a citation and concrete impact), plausible concerns, and checks you did not perform. Acknowledge evidence that contradicts the brief; do not infer that the change is safe just because you found no defect.
+
 ## Input contract
 
 The task prompt is the complete delegation brief from the main agent. It should contain the objective, scope/files, known findings with evidence, constraints, and specific questions or decisions. It may end with a "Provided context files" section containing inlined, line-numbered file contents — treat those as the primary source and cite them as path:line without re-reading the files. Treat omitted information as unavailable rather than assuming it from the parent session.

@@ -16,6 +16,11 @@ function writeLines(count: number): void {
   writeFileSync(file, lines.join("\n"));
 }
 
+async function hashOf(path: string): Promise<string> {
+  const bytes = new Uint8Array(await Bun.file(path).arrayBuffer());
+  return new Bun.CryptoHasher("sha1").update(bytes).digest("hex");
+}
+
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "dedup-test-"));
   file = join(dir, "sample.ts");
@@ -30,34 +35,34 @@ afterEach(() => {
 });
 
 describe("tryDedup", () => {
-  test("returns a stub when the range is fully covered", () => {
-    recordRead(file, 1, 300, 300, 20000);
-    const stub = tryDedup(file, 50, 150);
+  test("returns a stub when the range is fully covered", async () => {
+    recordRead(file, 1, 300, 300, 20000, await hashOf(file));
+    const stub = await tryDedup(file, 50, 150);
     expect(stub).toBeDefined();
     expect(stub).toContain("[already read]");
     expect(stub).toContain(file);
     expect(stub).toContain("50-150");
   });
 
-  test("returns undefined when nothing was recorded", () => {
-    expect(tryDedup(file, 1, 100)).toBeUndefined();
+  test("returns undefined when nothing was recorded", async () => {
+    expect(await tryDedup(file, 1, 100)).toBeUndefined();
   });
 
-  test("returns undefined on partial overlap", () => {
-    recordRead(file, 1, 100, 300, 20000);
-    expect(tryDedup(file, 50, 150)).toBeUndefined();
+  test("returns undefined on partial overlap", async () => {
+    recordRead(file, 1, 100, 300, 20000, await hashOf(file));
+    expect(await tryDedup(file, 50, 150)).toBeUndefined();
   });
 
-  test("returns undefined when the file changed on disk after recording", () => {
-    recordRead(file, 1, 300, 300, 20000);
+  test("returns undefined when the file changed on disk after recording", async () => {
+    recordRead(file, 1, 300, 300, 20000, await hashOf(file));
     writeLines(310);
-    expect(tryDedup(file, 1, 100)).toBeUndefined();
+    expect(await tryDedup(file, 1, 100)).toBeUndefined();
   });
 
-  test("returns undefined when estimated savings are under the gate", () => {
+  test("returns undefined when estimated savings are under the gate", async () => {
     // 300 lines, tiny body — bytesPerLine too small to clear MIN_SAVINGS_BYTES
-    recordRead(file, 1, 300, 300, 900);
-    expect(tryDedup(file, 1, 100)).toBeUndefined();
+    recordRead(file, 1, 300, 300, 900, await hashOf(file));
+    expect(await tryDedup(file, 1, 100)).toBeUndefined();
   });
 
   test("stub text rules out refresh re-reads but allows out-of-range reads", () => {
@@ -66,11 +71,11 @@ describe("tryDedup", () => {
     expect(stub).toContain("outside this range");
   });
 
-  test("hit accumulates stats with the stub cost subtracted", () => {
-    recordRead(file, 1, 300, 300, 20000);
+  test("hit accumulates stats with the stub cost subtracted", async () => {
+    recordRead(file, 1, 300, 300, 20000, await hashOf(file));
     const before = ReadCoverage.drainStats();
     expect(before.hits).toBe(0);
-    const stub = tryDedup(file, 1, 300);
+    const stub = await tryDedup(file, 1, 300);
     expect(stub).toBeDefined();
     const stats = ReadCoverage.drainStats();
     expect(stats.hits).toBe(1);

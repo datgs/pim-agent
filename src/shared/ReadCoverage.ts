@@ -6,6 +6,7 @@ type Interval = {
 type Entry = {
   readonly mtimeMs: number;
   readonly size: number;
+  readonly contentHash: string;
   readonly totalLines: number;
   readonly bodyBytes: number;
   intervals: Interval[];
@@ -56,14 +57,19 @@ export class ReadCoverage {
     absolutePath: string,
     request: CoverageRequest,
     mtimeMs: number,
-    size: number
+    size: number,
+    contentHash: string
   ): CoverageHit | undefined {
-    ReadCoverage.reads += 1;
     const entry = ReadCoverage.entries.get(absolutePath);
     if (!entry) {
       return undefined;
     }
-    if (entry.mtimeMs !== mtimeMs || entry.size !== size) {
+    // Content hash decides identity. mtime+size remain part of the record
+    // only so callers can cheaply prefilter — a hit requires the hash of
+    // the bytes on disk right now to equal the hash of the bytes the
+    // model saw, which closes the same-size-same-mtime collision class
+    // that a stat-only fingerprint leaves open.
+    if (entry.contentHash !== contentHash) {
       ReadCoverage.entries.delete(absolutePath);
       return undefined;
     }
@@ -104,13 +110,15 @@ export class ReadCoverage {
     totalLines: number,
     bodyBytes: number,
     mtimeMs: number,
-    size: number
+    size: number,
+    contentHash: string
   ): void {
     let entry = ReadCoverage.entries.get(absolutePath);
-    if (!entry || entry.mtimeMs !== mtimeMs || entry.size !== size) {
+    if (!entry || entry.contentHash !== contentHash) {
       entry = {
         mtimeMs,
         size,
+        contentHash,
         totalLines,
         bodyBytes,
         intervals: [],
@@ -135,6 +143,12 @@ export class ReadCoverage {
     entry.intervals = merged;
   }
 
+  /** True when any coverage exists for the path — lets callers skip the
+   * content-hash disk read entirely when there is nothing to hit. */
+  public static hasCoverage(absolutePath: string): boolean {
+    return ReadCoverage.entries.has(absolutePath);
+  }
+
   /** Drop one file's coverage — the harness itself just wrote to it. */
   public static invalidate(absolutePath: string): void {
     ReadCoverage.entries.delete(absolutePath);
@@ -143,6 +157,10 @@ export class ReadCoverage {
   /** Drop everything — earlier output may be leaving the context. */
   public static clear(): void {
     ReadCoverage.entries.clear();
+  }
+
+  public static countRead(): void {
+    ReadCoverage.reads += 1;
   }
 
   public static recordHit(bytesSaved: number): void {
