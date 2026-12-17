@@ -29,7 +29,7 @@ Orchestrator: hc   <!-- or t3; set after asking the owner -->
 
 ## Limits and paths
 - Teammate limit: 5
-- Worktree root: <path> · test DB prefix: <project>_
+- Integration branch: main · worktree root: ~/worktrees/<project> (default) · test DB prefix: <project>_
 - Naming: hc `<project>.<kind>.<slug>`, branch `<project>/<kind>/<slug>` (see [rounds.md](rounds.md#naming))
 - Watchdog: <script or none>
 

@@ -28,7 +28,10 @@ The owner reads `hc ls` and `git branch`; names must say what the round does, no
   (`k`, `n3`, `1e`) or a round number as the name.
 - **kind** (fixed set, so the owner can filter): `dev` · `design` · `review` · `test` · `check` · `fix` · `infra`.
 - **hc teammate name** `<project>.<kind>.<slug>` — e.g. `hdx-mkt.fix.eval-content`. Dots, so the three parts read apart.
-- **branch** `<project>/<kind>/<slug>` · **worktree** `<worktree-root>/<project>/<slug>` · **report** `reports/<slug>.md`.
+- **branch** `<project>/<kind>/<slug>` · **worktree** `<worktree-root>/<slug>` · **report** `<worktree-root>/reports/<slug>.md`.
+- **worktree root**: `~/worktrees/<project>` unless the project team file names another; one root per project, never `/tmp`.
+- **slug is unique in the project** while its worktree or branch exists; clash → append the kind (`screening-ui-review`).
+- **main** below means the project's integration branch (`main`, or the one the team file names, e.g. `dev`).
 - **labels** carry the machine-readable facts: `--label project=<project> --label kind=<kind> --label task="<short phrase>"`.
 - **The plan refers to each round by its slug**, not a code: the round list, "resume here" and Decisions all say
   `fix-eval-content`, never `round k9`. One slug names the hc teammate, branch, worktree, report and plan item alike.
@@ -36,10 +39,10 @@ The owner reads `hc ls` and `git branch`; names must say what the round does, no
 ## Opening a round
 
 ```sh
-git worktree add -b <project>/<kind>/<slug> <worktree-root>/<project>/<slug> main
+git worktree add -b <project>/<kind>/<slug> <worktree-root>/<slug> main
 hc run --bg --outlive-parent --name <project>.<kind>.<slug> \
   --label project=<project> --label kind=<kind> --label task="<short phrase>" \
-  --cwd <worktree-root>/<project>/<slug> <template> \
+  --cwd <worktree-root>/<slug> <template> \
   "Round <slug>. Lead is <lead hc address>. Do exactly the <slug> section of <plan>. <round notes>. Write reports/<slug>.md with the 4 required lines, then hc send <lead>."
 ```
 
