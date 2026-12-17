@@ -1,5 +1,6 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { type DiffRenderState, DiffView } from "../../shared/DiffView";
+import { ReadCoverage } from "../../shared/ReadCoverage";
 import { Paths } from "../../shared/Paths";
 import { Renderer } from "../../shared/Renderer";
 import { Tools } from "../../shared/Tools";
@@ -29,6 +30,7 @@ export default function (pi: ExtensionAPI): void {
 
       const absolutePath = Paths.resolve(path, ctx.cwd);
       const outcome = await writeContent(absolutePath, content);
+      ReadCoverage.invalidate(absolutePath);
 
       return {
         content: [{ type: "text", text: formatSummary(path, outcome) }],

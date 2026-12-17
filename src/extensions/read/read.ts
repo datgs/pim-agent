@@ -16,6 +16,7 @@ export type ReadOutcome = {
   readonly truncatedByByteCap: boolean;
   readonly truncatedByEnd: boolean;
   readonly hadBom: boolean;
+  readonly contentHash: string;
   readonly nextStart?: number;
 };
 
@@ -80,7 +81,11 @@ export async function readFile(
   const hadBom = Lines.hasUtf8Bom(bytes);
   const text = new TextDecoder("utf-8").decode(bytes);
 
-  return renderText(Lines.stripUtf8Bom(text), range, path, hadBom);
+  const outcome = renderText(Lines.stripUtf8Bom(text), range, path, hadBom);
+  return {
+    ...outcome,
+    contentHash: new Bun.CryptoHasher("sha1").update(bytes).digest("hex"),
+  };
 }
 
 function renderText(
@@ -128,6 +133,7 @@ function renderText(
     truncatedByByteCap,
     truncatedByEnd,
     hadBom,
+    contentHash: "",
     ...(truncatedByEnd ? { nextStart: lastVisibleLine + 1 } : {}),
   };
 }
