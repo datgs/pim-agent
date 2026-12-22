@@ -105,10 +105,11 @@ Roster changes go to the owner for approval, then into the project team file. Pr
 
 ## Limits
 
-- Teammate limit from the project team file (default 5).
+- At most 5 teammates running at once, any CLI mix (owner 2026-12-22). A project team file may set a lower limit, never higher.
+  More rounds ready than slots → queue them and open the next when a teammate finishes.
 - Keep each teammate under ~300k tokens; if it passes that mid-round, let it finish the round and retire it.
-- No extra cap on how many hd-agent/DeepSeek teammates run at once or on their session size (owner 2026-12-10: capacity
-  is added on the proxy side).
+- Within those 5, no extra cap for hd-agent/DeepSeek teammates or their session size (owner 2026-12-10: capacity is added
+  on the proxy side).
 
 ## Templates (`~/.config/herdr-core/templates/<project>-<role>.md`)
 
