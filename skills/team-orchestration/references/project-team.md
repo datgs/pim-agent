@@ -28,7 +28,7 @@ Orchestrator: hc   <!-- or t3; set after asking the owner -->
 | hardest problems (per round) | claude | fable | medium | <project>-fable |
 
 ## Limits and paths
-- Teammate limit: 5 (maximum; lower is fine)
+- Teammate limit: 8 (maximum; lower is fine)
 - Integration branch: main · worktree root: ~/worktrees/<project> (default) · test DB prefix: <project>_
 - Naming: hc `<project>.<kind>.<slug>`, branch `<project>/<kind>/<slug>` (see [rounds.md](rounds.md#naming))
 - Watchdog: <script or none>

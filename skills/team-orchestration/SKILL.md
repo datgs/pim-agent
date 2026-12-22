@@ -5,7 +5,7 @@ description: "Run a team of agent teammates like a human team with herdr-core (h
 
 # Team orchestration
 
-Lessons from long multi-round plans run by a lead and up to 5 teammates at once. The orchestrator is whichever the lead runs in:
+Lessons from long multi-round plans run by a lead and up to 8 teammates at once. The orchestrator is whichever the lead runs in:
 - **hc** (herdr-core, not the old `herdr`): `$HC_TERMINAL_ID` is set. Before the first `hc` use run `hc --skill` and follow it.
 - **T3 Code**: T3 tools (`delegate_task`, `orchestrator_capabilities`) are present → use them, per [references/t3code.md](references/t3code.md).
 - Both, neither, or unsure → just ask the owner which one to use, then record it in the project's team file (`Orchestrator: hc|t3`)
