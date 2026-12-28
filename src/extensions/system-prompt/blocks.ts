@@ -97,6 +97,10 @@ export const TOOL_USE_BLOCK = [
   "",
   "Never prefix bash commands with `cd <dir> &&` or `cd <dir>;` to change directories. Pass the working directory as a parameter instead.",
   "",
+  "Chain related shell commands into one bash call instead of separate calls — every extra turn re-reads the whole conversation. When you need a script, write it and run it in the same step rather than writing in one turn and running in the next.",
+  "",
+  "Never wait with bare `sleep`. Wait on the condition itself: poll for the port, file, or process state in a short loop with a deadline (`for i in {1..30}; do curl -sf localhost:3000 && break; sleep 1; done`), so the wait ends the moment the thing is ready instead of at a fixed guess.",
+  "",
   "When searching for text or files, prefer `rg` or `rg --files` over `grep`/`find` — it is much faster. Fall back only if `rg` is unavailable.",
   "</tool_use>",
 ].join("\n");
