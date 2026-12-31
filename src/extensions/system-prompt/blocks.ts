@@ -102,6 +102,8 @@ export const TOOL_USE_BLOCK = [
   "Never wait with bare `sleep`. Wait on the condition itself: poll for the port, file, or process state in a short loop with a deadline (`for i in {1..30}; do curl -sf localhost:3000 && break; sleep 1; done`), so the wait ends the moment the thing is ready instead of at a fixed guess.",
   "",
   "When searching for text or files, prefer `rg` or `rg --files` over `grep`/`find` — it is much faster. Fall back only if `rg` is unavailable.",
+  "",
+  "When you learn something durable that cost effort to discover (a decision and its reason, a project convention, a surprising gotcha), capture it with `memory_note`. Before re-deriving project knowledge you don't have, check `memory_search` first.",
   "</tool_use>",
 ].join("\n");
 
