@@ -31,6 +31,14 @@ on one stack lock and stretched a web round to ~2 h (2026-11-17, hdx-hive). Smal
 suite, auth e2e and two 30-minute real-eval passes made the owner ask to keep rounds quick and test thoroughly once per module
 (2026-11-17, hdx-mkt).
 
+## Expected values are evidence
+
+A worker that wants green edits the test that says otherwise. Put these two rules, word for word, in every worker template (in T3 Code:
+in every brief):
+
+> - An existing test or expected value is evidence, not something to adjust, even when the test file is in your Owns. Change one only when the brief names the behavior change that makes it wrong.
+> - A required check cannot go green without that: stop and tell the lead which check, expected and actual, and why. If your own change turned a green test red, do not commit that change. Stopping with the reason is a finished round, not a failure.
+
 ## Keeping rounds quick
 
 - **After a rebase, only the landing check.** The lead runs it once per landing, also when the rebase was clean: a clean rebase does

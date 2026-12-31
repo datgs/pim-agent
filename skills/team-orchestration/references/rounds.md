@@ -100,11 +100,14 @@ The lead coordinates; the teammate works out the how. The lead's job is to make 
 
 The lead lands the branch first, one at a time: [conflicts.md](conflicts.md#landing-one-branch-at-a-time-by-the-lead). Then close it:
 
+Before closing, run `git -C <worktree> status --short --ignored` and copy out what is worth keeping: removal deletes ignored
+files (`.env`, local reports) without a word. No `--force` below: without it Git refuses while modified or untracked files are left.
+
 ```sh
 # chain the whole close on the ancestor check: a refused ff-only (main moved, e.g. the lead's own plan commit) leaves
 # the branch NOT on main
 git merge-base --is-ancestor <project>/<kind>/<slug> main && { hc kill <t>; hc rm <t>; \
-  git worktree remove --force <worktree> && git branch -d <project>/<kind>/<slug>; }
+  git worktree remove <worktree> && git branch -d <project>/<kind>/<slug>; }
 ```
 
 Also drop what the round created on shared services ([environments.md](environments.md#cleaning-up)).

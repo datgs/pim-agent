@@ -138,6 +138,8 @@ Frontmatter `name`, `description`, `command`; the body holds the rules shared by
   lead lands the branch ([conflicts.md](conflicts.md)); stop and ask before changing a contract the brief does not name; sources of
   authority; test rules; the report format.
 - Templates are machine-local. Missing on this machine → recreate from the project's roster with this machine's paths.
+- The body also carries the two rules on tests and expected values, word for word:
+  [testing.md](testing.md#expected-values-are-evidence).
 - Deliver the task through `hc run <template> "task"` (or `hc send` after readiness), never as a CLI argument of the agent: a task
   passed as a CLI arg makes the agent report idle before the run starts, so `hc wait` returns immediately.
 - hd-agent template command: `env PATH=<bun bin>:… PI_PROGRAM_STATUS=1 <abs path>/hd-agent --approve --provider hdwebsoft-proxy
