@@ -3,8 +3,11 @@
 ## The plan
 
 One file in `docs/plans/active/`. Its "resume here" section always matches reality (finished rounds + commits, running rounds,
-known reds, next). Decisions lists every choice with date and who decided. The round list gives each round **Owns** (files it
-holds), **Depends on**, **Evidence**.
+known reds, next). Decisions lists every choice with date and who decided. The round list gives each round:
+- **Outcome**: one sentence, what the user can see or do afterwards. It also opens the brief.
+- **Owns** (files it holds), **Depends on**, **Evidence**.
+- **Changes** / **Relies on**: contracts and rules it alters for other code / uses and expects to stay. `none` is an answer; blank is not.
+  Compare them before opening rounds side by side: [conflicts.md](conflicts.md#before-opening-rounds-compare-intents).
 
 ## Splitting rounds
 
@@ -95,9 +98,11 @@ The lead coordinates; the teammate works out the how. The lead's job is to make 
 
 ## Merging and closing a round
 
+The lead lands the branch first, one at a time: [conflicts.md](conflicts.md#landing-one-branch-at-a-time-by-the-lead). Then close it:
+
 ```sh
-# chain the whole close on the ancestor check: a teammate can report a pre-rebase sha, or its ff-only can lose a race
-# with the lead's own plan commit — then the branch is NOT on main
+# chain the whole close on the ancestor check: a refused ff-only (main moved, e.g. the lead's own plan commit) leaves
+# the branch NOT on main
 git merge-base --is-ancestor <project>/<kind>/<slug> main && { hc kill <t>; hc rm <t>; \
   git worktree remove --force <worktree> && git branch -d <project>/<kind>/<slug>; }
 ```

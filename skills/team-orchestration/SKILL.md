@@ -53,6 +53,9 @@ Lessons from long multi-round plans run by a lead and up to 8 teammates at once.
 - **Share the environment, not the data**: many projects and worktrees run on one machine. Dependencies come from shared caches
   (copy-on-write), services are one server per machine with a database or prefix per worktree, heavy jobs take turns. Never a new
   Postgres/Redis per worktree. Details: [references/environments.md](references/environments.md).
+- **Green alone is not green together.** Rounds conflict in what they mean, not only in lines, and Git shows only lines. Compare the
+  rounds' outcomes and contracts before opening them; the lead lands branches one at a time, each checked on top of current main,
+  also after a clean rebase. Details: [references/conflicts.md](references/conflicts.md).
 - **Keep projects apart**: only this project's roster, templates, labels, worktrees, branches, test DBs and owner requests.
   Rules: [references/project-team.md](references/project-team.md#keep-projects-apart).
 - **Readable names**: the owner reads `hc ls` and `git branch`, so every teammate, branch, worktree and report is named
@@ -64,6 +67,7 @@ Lessons from long multi-round plans run by a lead and up to 8 teammates at once.
 | When | Read |
 |---|---|
 | Splitting the plan, opening a round, writing templates, waiting, reading reports, merging, closing | [references/rounds.md](references/rounds.md) |
+| Two rounds run at the same time, a contract changes mid-round, landing a branch, a text conflict | [references/conflicts.md](references/conflicts.md) |
 | Teammates run tests, writing a brief's test line, opening a check round, shared services | [references/testing.md](references/testing.md) |
 | Crash, `/compact`, new machine, lost reports | [references/recovery.md](references/recovery.md) |
 | Preparing a worktree, databases and other services, disk or RAM running out | [references/environments.md](references/environments.md) |

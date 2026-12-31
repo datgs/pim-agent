@@ -36,6 +36,7 @@ Orchestrator: hc   <!-- or t3, orca; set after asking the owner -->
 - Integration branch: main · worktree root: ~/worktrees/<project> (default) · test DB prefix: <project>_
 - Naming: hc `<project>.<kind>.<slug>`, branch `<project>/<kind>/<slug>` (see [rounds.md](rounds.md#naming))
 - Watchdog: <script or none>
+- Landing check: <typecheck + build command, a few minutes at most>
 
 ## Standing owner requests
 - 2026-11-15 — <request that holds for every plan of this project>

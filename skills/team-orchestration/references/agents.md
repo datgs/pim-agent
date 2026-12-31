@@ -134,8 +134,9 @@ Roster changes go to the owner for approval, then into the project team file. Pr
 Frontmatter `name`, `description`, `command`; the body holds the rules shared by every round of that project. Lessons:
 - `command` uses the **absolute path** to the agent binary and a full `env PATH=…`: the hc core's PATH may lack `~/.local/bin`
   → `command not found`, exit 127.
-- The body states: the project and repo it belongs to; worktree + commit with explicit paths; merge = `git rebase main` → rerun
-  tests → `merge --ff-only` → `merge-base --is-ancestor` must print ok; sources of authority; test rules; the report format.
+- The body states: the project and repo it belongs to; worktree + commit with explicit paths; the teammate does not merge, the
+  lead lands the branch ([conflicts.md](conflicts.md)); stop and ask before changing a contract the brief does not name; sources of
+  authority; test rules; the report format.
 - Templates are machine-local. Missing on this machine → recreate from the project's roster with this machine's paths.
 - Deliver the task through `hc run <template> "task"` (or `hc send` after readiness), never as a CLI argument of the agent: a task
   passed as a CLI arg makes the agent report idle before the run starts, so `hc wait` returns immediately.

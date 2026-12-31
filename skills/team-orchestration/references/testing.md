@@ -33,8 +33,8 @@ suite, auth e2e and two 30-minute real-eval passes made the owner ask to keep ro
 
 ## Keeping rounds quick
 
-- **No re-run after a clean rebase.** Rebasing onto main with no conflict in the round's files → push on. Re-run only the quick
-  tests of files that conflicted. Never re-run e2e/VM/eval because main moved.
+- **After a rebase, only the landing check.** The lead runs it once per landing, also when the rebase was clean: a clean rebase does
+  not show that two rounds agree ([conflicts.md](conflicts.md#landing-one-branch-at-a-time-by-the-lead)). Never re-run e2e/VM/eval because main moved.
 - **Templates, briefs and plan acceptance must not demand thorough checks per round.** Any line such as "run the full suite before
   reporting", "e2e green", "VM scenario green" or "real eval twice" silently overrides this file. Put those under the check round.
 - **Watch for it on every wake-up**: a worker whose screen shows a whole-suite run (`pytest` on a whole dir, `npm test`, `bun test`

@@ -33,8 +33,8 @@ on it alone.
    - `title`: the round slug (`<project>.<kind>.<slug>`) so the sidebar reads like `hc ls`.
    - `isolation: "worktree"` for rounds that write; omit (shared checkout) for read-only rounds.
    - `mode: "async"` (default). Keep the returned `taskId`.
-4. The brief tells the child how to land its work: commit on its branch, rebase on main, run the quick checks,
-   `merge --ff-only` into main, `merge-base --is-ancestor` check, then write the report and finish. T3 does not merge.
+4. The brief tells the child to commit on its branch, run its quick checks, write the report and finish. T3 does not merge: the lead
+   lands the branch from the child's worktree ([conflicts.md](conflicts.md#landing-one-branch-at-a-time-by-the-lead)).
 
 ## Waiting, reports, closing
 
