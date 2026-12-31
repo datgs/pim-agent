@@ -30,11 +30,15 @@ describe("memory design contract", () => {
     });
     const hits = store.search("frobnicate", "/proj", 5);
     expect(hits.length).toBe(1);
-    const outcome = await runVerify(hits[0], dir);
+    const hit = hits[0];
+    expect(hit).toBeDefined();
+    const outcome = await runVerify(hit!, dir);
     expect(outcome.status).toBe("pass");
     store.markVerified(item.id);
     store.reload();
-    expect(store.search("frobnicate", "/proj", 5)[0]?.lastVerified).not.toBeNull();
+    expect(
+      store.search("frobnicate", "/proj", 5)[0]?.lastVerified
+    ).not.toBeNull();
   });
 
   test("verify-fail eviction removes stale memory", async () => {
@@ -48,14 +52,24 @@ describe("memory design contract", () => {
     const outcome = await runVerify(item, dir);
     expect(outcome.status).toBe("fail");
     // The tool's contract: fail → evict.
-    if (outcome.status === "fail") store.evict(item.id);
+    if (outcome.status === "fail") {
+      store.evict(item.id);
+    }
     expect(store.search("bug fixed", "/proj", 5).length).toBe(0);
   });
 
   test("global memories surface in unrelated projects but rank lower", () => {
     const store = new MemoryStore(join(dir, "items.jsonl"));
-    store.add({ kind: "gotcha", text: "provider timeout quirk", project: null });
-    store.add({ kind: "gotcha", text: "provider timeout handling here", project: "/proj" });
+    store.add({
+      kind: "gotcha",
+      text: "provider timeout quirk",
+      project: null,
+    });
+    store.add({
+      kind: "gotcha",
+      text: "provider timeout handling here",
+      project: "/proj",
+    });
     const hits = store.search("provider timeout", "/proj", 5);
     expect(hits.length).toBe(2);
     expect(hits[0]?.project).toBe("/proj");
